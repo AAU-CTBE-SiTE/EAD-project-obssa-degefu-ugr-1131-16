@@ -1,35 +1,31 @@
-
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
-         https://maven.apache.org/xsd/maven-4.0.0.xsd">
-
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>3.5.16</version>
         <relativePath/>
     </parent>
+
+    <modules>
+        <module>services/restaurant_service</module>
+    </modules>
 
     <groupId>com.restaurant</groupId>
     <artifactId>restaurant-management-system</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
-
-    <name>Restaurant Management System</name>
-    <description>Multi-branch restaurant management platform</description>
+    <name>Restaurant Chain Management System</name>
+    <description>Enterprise multi-branch Restaurant &amp; Food Delivery Chain Management System</description>
 
     <properties>
         <java.version>21</java.version>
         <spring-cloud.version>2026.0.0</spring-cloud.version>
     </properties>
-
-    <modules>
-        <module>services/restaurant-management-service</module>
-    </modules>
 
     <dependencyManagement>
         <dependencies>

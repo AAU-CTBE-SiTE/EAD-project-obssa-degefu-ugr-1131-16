@@ -3,8 +3,8 @@ package com.restaurant.customer_service.service;
 import com.restaurant.customer_service.dto.ProfileResponse;
 import com.restaurant.customer_service.dto.ProfileUpdateRequest;
 import com.restaurant.customer_service.entity.CustomerProfile;
-import com.restaurant.customer_service.exception.UnauthorizedException;
 import com.restaurant.customer_service.repository.CustomerProfileRepository;
+import com.restaurant.customer_service.security.JwtUsers;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +22,7 @@ public class CustomerProfileService {
 
     @Transactional
     public ProfileResponse getOrCreate(Jwt jwt) {
-        Long userId = userId(jwt);
+        Long userId = JwtUsers.userId(jwt);
         CustomerProfile profile = customerProfileRepository.findByUserId(userId)
                 .orElseGet(() -> createEmpty(userId));
         return ProfileResponse.from(profile);
@@ -30,7 +30,7 @@ public class CustomerProfileService {
 
     @Transactional
     public ProfileResponse update(Jwt jwt, ProfileUpdateRequest request) {
-        Long userId = userId(jwt);
+        Long userId = JwtUsers.userId(jwt);
         CustomerProfile profile = customerProfileRepository.findByUserId(userId)
                 .orElseGet(() -> createEmpty(userId));
         profile.setFullName(request.fullName().trim());
@@ -46,16 +46,5 @@ public class CustomerProfileService {
         profile.setCreatedAt(now);
         profile.setUpdatedAt(now);
         return customerProfileRepository.save(profile);
-    }
-
-    private Long userId(Jwt jwt) {
-        Object claim = jwt.getClaim("userId");
-        if (claim instanceof Number number) {
-            return number.longValue();
-        }
-        if (claim instanceof String text && !text.isBlank()) {
-            return Long.valueOf(text);
-        }
-        throw new UnauthorizedException("Token is missing the user id");
     }
 }

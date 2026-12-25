@@ -1,13 +1,14 @@
 spring:
   application:
     name: config-server
-  profiles:
-    active: native
   cloud:
     config:
       server:
-        native:
-          search-locations: classpath:/config
+        git:
+          uri: ${CONFIG_GIT_URI:https://github.com/AAU-CTBE-SiTE/EAD-project-obssa-degefu-ugr-1131-16-config.git}
+          default-label: ${CONFIG_GIT_BRANCH:main}
+          clone-on-start: true
+          timeout: 10
 
 server:
   port: 8888

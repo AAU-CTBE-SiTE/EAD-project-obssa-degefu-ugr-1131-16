@@ -1,0 +1,8 @@
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+
+jwt:
+  secret: ${JWT_SECRET:ferfer-tera-local-dev-jwt-secret-key}
+  expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}

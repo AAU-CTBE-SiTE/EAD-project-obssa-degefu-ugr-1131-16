@@ -44,7 +44,7 @@ public class BranchService {
         return BranchResponse.from(getBranch(branchId));
     }
 
-    Branch getBranch(Long branchId) {
+    public Branch getBranch(Long branchId) {
         return branchRepository.findById(branchId)
                 .orElseThrow(() -> new ResourceNotFoundException("Branch " + branchId + " was not found"));
     }

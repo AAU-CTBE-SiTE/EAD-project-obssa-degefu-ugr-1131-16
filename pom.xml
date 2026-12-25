@@ -14,6 +14,7 @@
     <modules>
         <module>services/restaurant_service</module>
         <module>services/auth_service</module>
+        <module>services/customer_service</module>
         <module>infrastructure/config_server</module>
         <module>infrastructure/eureka_server</module>
         <module>infrastructure/api_gateway</module>

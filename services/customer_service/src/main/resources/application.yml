@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: customer-service
+
+  config:
+    import: "optional:configserver:http://localhost:8888"
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/customer_service}
+    username: ${DB_USERNAME:customer_app}
+    password: ${DB_PASSWORD:change_me}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+
+eureka:
+  instance:
+    prefer-ip-address: true
+    ip-address: 127.0.0.1
+
+server:
+  port: 8083

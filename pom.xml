@@ -13,6 +13,7 @@
 
     <modules>
         <module>services/restaurant_service</module>
+        <module>services/auth_service</module>
     </modules>
 
     <groupId>com.restaurant</groupId>

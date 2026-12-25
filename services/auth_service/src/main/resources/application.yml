@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: auth-service
+
+  config:
+    import: "optional:configserver:http://localhost:8888"
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/auth_service}
+    username: ${DB_USERNAME:auth_app}
+    password: ${DB_PASSWORD:change_me}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+
+server:
+  port: 8082

@@ -13,4 +13,8 @@ public interface BranchRepository extends JpaRepository<Branch, Long> {
     List<Branch> findByActive(boolean active, Sort sort);
 
     List<Branch> findByCityIgnoreCaseAndActive(String city, boolean active, Sort sort);
+
+    boolean existsByCodeIgnoreCase(String code);
+
+    boolean existsByCodeIgnoreCaseAndBranchIdNot(String code, Long branchId);
 }

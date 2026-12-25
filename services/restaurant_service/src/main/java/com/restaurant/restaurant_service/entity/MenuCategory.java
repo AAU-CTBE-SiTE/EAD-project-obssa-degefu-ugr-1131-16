@@ -18,9 +18,6 @@ public class MenuCategory {
     @Column(nullable = false, unique = true, length = 80)
     private String name;
 
-    @Column(length = 255)
-    private String description;
-
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 }

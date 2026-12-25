@@ -26,6 +26,7 @@ spring:
 jwt:
   secret: ${JWT_SECRET:ferfer-tera-local-dev-jwt-secret-key}
   expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
+  cookie-secure: ${JWT_COOKIE_SECURE:false}
 
 server:
   port: 8082

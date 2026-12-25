@@ -4,7 +4,9 @@ import com.restaurant.auth_service.dto.AuthResponse;
 import com.restaurant.auth_service.dto.LoginRequest;
 import com.restaurant.auth_service.dto.RegisterRequest;
 import com.restaurant.auth_service.dto.UserResponse;
+import com.restaurant.auth_service.security.AuthCookieService;
 import com.restaurant.auth_service.service.AuthService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,20 +23,32 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final AuthCookieService authCookieService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, AuthCookieService authCookieService) {
         this.authService = authService;
+        this.authCookieService = authCookieService;
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
-        return authService.register(request);
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request, HttpServletResponse response) {
+        AuthResponse authResponse = authService.register(request);
+        authCookieService.addTokenCookie(response, authResponse.token());
+        return authResponse;
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
+        AuthResponse authResponse = authService.login(request);
+        authCookieService.addTokenCookie(response, authResponse.token());
+        return authResponse;
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(HttpServletResponse response) {
+        authCookieService.clearTokenCookie(response);
     }
 
     @GetMapping("/me")

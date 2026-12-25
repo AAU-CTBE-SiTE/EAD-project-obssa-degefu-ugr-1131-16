@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface BranchMenuItemRepository extends JpaRepository<BranchMenuItem, Long> {
 
@@ -18,4 +19,19 @@ public interface BranchMenuItemRepository extends JpaRepository<BranchMenuItem, 
             ORDER BY f.category.displayOrder, f.name
             """)
     List<BranchMenuItem> findMenuByBranchId(@Param("branchId") Long branchId);
+
+    @Query("""
+            SELECT bmi
+            FROM BranchMenuItem bmi
+            JOIN FETCH bmi.foodItem f
+            JOIN FETCH f.category
+            WHERE bmi.branch.branchId = :branchId
+              AND f.id = :foodItemId
+            """)
+    Optional<BranchMenuItem> findByBranchIdAndFoodItemId(
+            @Param("branchId") Long branchId,
+            @Param("foodItemId") Long foodItemId
+    );
+
+    boolean existsByBranchBranchIdAndFoodItemId(Long branchId, Long foodItemId);
 }

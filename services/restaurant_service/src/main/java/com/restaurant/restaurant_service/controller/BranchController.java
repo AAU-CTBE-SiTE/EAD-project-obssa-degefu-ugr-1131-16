@@ -1,6 +1,8 @@
 package com.restaurant.restaurant_service.controller;
 
+import com.restaurant.restaurant_service.dto.BranchMenuItemRequest;
 import com.restaurant.restaurant_service.dto.BranchMenuItemResponse;
+import com.restaurant.restaurant_service.dto.BranchMenuItemUpdateRequest;
 import com.restaurant.restaurant_service.dto.BranchRequest;
 import com.restaurant.restaurant_service.dto.BranchResponse;
 import com.restaurant.restaurant_service.service.BranchService;
@@ -47,6 +49,24 @@ public class BranchController {
     @GetMapping("/{branchId}/menu")
     public List<BranchMenuItemResponse> getBranchMenu(@PathVariable Long branchId) {
         return menuService.findMenuByBranchId(branchId);
+    }
+
+    @PostMapping("/{branchId}/menu")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BranchMenuItemResponse addBranchMenuItem(
+            @PathVariable Long branchId,
+            @Valid @RequestBody BranchMenuItemRequest request
+    ) {
+        return menuService.addItem(branchId, request);
+    }
+
+    @PutMapping("/{branchId}/menu/{foodItemId}")
+    public BranchMenuItemResponse updateBranchMenuItem(
+            @PathVariable Long branchId,
+            @PathVariable Long foodItemId,
+            @Valid @RequestBody BranchMenuItemUpdateRequest request
+    ) {
+        return menuService.updateItem(branchId, foodItemId, request);
     }
 
     @PostMapping

@@ -16,6 +16,10 @@ spring:
               uri: lb://RESTAURANT-MANAGEMENT-SERVICE
               predicates:
                 - Path=/api/v1/branches,/api/v1/branches/**,/api/v1/food-items,/api/v1/food-items/**,/api/v1/categories,/api/v1/categories/**
+            - id: customer-service
+              uri: lb://CUSTOMER-SERVICE
+              predicates:
+                - Path=/api/v1/customers,/api/v1/customers/**
 
 eureka:
   instance:

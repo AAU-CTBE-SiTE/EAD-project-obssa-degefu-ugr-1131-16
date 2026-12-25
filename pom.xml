@@ -15,6 +15,7 @@
         <module>services/restaurant_service</module>
         <module>services/auth_service</module>
         <module>services/config_server</module>
+        <module>services/eureka_server</module>
     </modules>
 
     <groupId>com.restaurant</groupId>

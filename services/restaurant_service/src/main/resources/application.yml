@@ -20,5 +20,10 @@ spring:
       hibernate:
         format_sql: true
 
+eureka:
+  instance:
+    prefer-ip-address: true
+    ip-address: 127.0.0.1
+
 server:
   port: 8081

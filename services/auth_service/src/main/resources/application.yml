@@ -28,5 +28,10 @@ jwt:
   expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
   cookie-secure: ${JWT_COOKIE_SECURE:false}
 
+eureka:
+  instance:
+    prefer-ip-address: true
+    ip-address: 127.0.0.1
+
 server:
   port: 8082

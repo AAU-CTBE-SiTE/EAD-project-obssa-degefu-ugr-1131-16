@@ -17,6 +17,7 @@
         <module>services/customer_service</module>
         <module>services/order_service</module>
         <module>services/payment_service</module>
+        <module>services/ai_service</module>
         <module>infrastructure/config_server</module>
         <module>infrastructure/eureka_server</module>
         <module>infrastructure/api_gateway</module>
@@ -33,6 +34,7 @@
         <java.version>21</java.version>
         <spring-boot.version>4.2.1</spring-boot.version>
         <spring-cloud.version>2026.0.1</spring-cloud.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
     </properties>
 
     <dependencyManagement>
@@ -41,6 +43,13 @@
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
                 <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

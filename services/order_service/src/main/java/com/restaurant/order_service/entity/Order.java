@@ -90,6 +90,12 @@ public class Order {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
+    @Column(name = "idempotency_key", nullable = false, length = 80)
+    private String idempotencyKey;
+
+    @Column(name = "idempotency_request_hash", nullable = false, length = 64)
+    private String idempotencyRequestHash;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
 }

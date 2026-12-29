@@ -9,6 +9,7 @@ import com.restaurant.order_service.dto.DeliveryAddressRequest;
 import com.restaurant.order_service.dto.OrderItemRequest;
 import com.restaurant.order_service.dto.OrderResponse;
 import com.restaurant.order_service.dto.PlaceOrderRequest;
+import com.restaurant.order_service.dto.PlaceOrderResult;
 import com.restaurant.order_service.entity.Order;
 import com.restaurant.order_service.entity.Order.FulfillmentType;
 import com.restaurant.order_service.entity.Order.PaymentStatus;
@@ -20,9 +21,9 @@ import com.restaurant.order_service.repository.OrderRepository;
 import com.restaurant.order_service.security.AccessTokenResolver;
 import com.restaurant.order_service.security.JwtUsers;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -44,6 +45,8 @@ public class OrderPlacementService {
     private final RestaurantClient restaurantClient;
     private final CustomerClient customerClient;
     private final AccessTokenResolver accessTokenResolver;
+    private final IdempotencySupport idempotencySupport;
+    private final OrderPlacementWriter orderPlacementWriter;
     private final BigDecimal deliveryFee;
 
     public OrderPlacementService(
@@ -51,18 +54,29 @@ public class OrderPlacementService {
             RestaurantClient restaurantClient,
             CustomerClient customerClient,
             AccessTokenResolver accessTokenResolver,
+            IdempotencySupport idempotencySupport,
+            OrderPlacementWriter orderPlacementWriter,
             @Value("${order.delivery-fee}") BigDecimal deliveryFee
     ) {
         this.orderRepository = orderRepository;
         this.restaurantClient = restaurantClient;
         this.customerClient = customerClient;
         this.accessTokenResolver = accessTokenResolver;
+        this.idempotencySupport = idempotencySupport;
+        this.orderPlacementWriter = orderPlacementWriter;
         this.deliveryFee = deliveryFee.setScale(2, RoundingMode.HALF_UP);
     }
 
-    @Transactional
-    public OrderResponse place(Jwt jwt, PlaceOrderRequest request) {
+    public PlaceOrderResult place(Jwt jwt, PlaceOrderRequest request, String idempotencyKeyHeader) {
         Long customerUserId = JwtUsers.userId(jwt);
+        String idempotencyKey = idempotencySupport.requireKey(idempotencyKeyHeader);
+        String requestHash = idempotencySupport.hashRequest(request);
+
+        var existing = orderRepository.findByCustomerUserIdAndIdempotencyKeyWithItems(customerUserId, idempotencyKey);
+        if (existing.isPresent()) {
+            return replayOrConflict(existing.get(), requestHash);
+        }
+
         BranchClientResponse branch = restaurantClient.getBranch(request.branchId());
         validateBranch(branch, request.fulfillmentType());
         validateItems(request.items());
@@ -110,8 +124,23 @@ public class OrderPlacementService {
         order.setSubtotal(subtotal);
         order.setDeliveryFee(fee);
         order.setTotal(subtotal.add(fee));
+        order.setIdempotencyKey(idempotencyKey);
+        order.setIdempotencyRequestHash(requestHash);
 
-        return OrderResponse.from(orderRepository.save(order));
+        try {
+            return orderPlacementWriter.saveNew(order);
+        } catch (DataIntegrityViolationException exception) {
+            Order raced = orderRepository.findByCustomerUserIdAndIdempotencyKeyWithItems(customerUserId, idempotencyKey)
+                    .orElseThrow(() -> exception);
+            return replayOrConflict(raced, requestHash);
+        }
+    }
+
+    private PlaceOrderResult replayOrConflict(Order order, String requestHash) {
+        if (!requestHash.equals(order.getIdempotencyRequestHash())) {
+            throw new ConflictException("Idempotency-Key was already used with a different request");
+        }
+        return new PlaceOrderResult(OrderResponse.from(order), false);
     }
 
     private void validateBranch(BranchClientResponse branch, FulfillmentType fulfillmentType) {

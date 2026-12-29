@@ -24,6 +24,18 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Page<Order> findByCustomerUserId(Long customerUserId, Pageable pageable);
 
     @Query("""
+            SELECT o
+            FROM Order o
+            LEFT JOIN FETCH o.items
+            WHERE o.customerUserId = :customerUserId
+              AND o.idempotencyKey = :idempotencyKey
+            """)
+    Optional<Order> findByCustomerUserIdAndIdempotencyKeyWithItems(
+            @Param("customerUserId") Long customerUserId,
+            @Param("idempotencyKey") String idempotencyKey
+    );
+
+    @Query("""
             SELECT DISTINCT o
             FROM Order o
             LEFT JOIN FETCH o.items

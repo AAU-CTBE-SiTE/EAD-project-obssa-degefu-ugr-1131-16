@@ -1,7 +1,9 @@
 package com.restaurant.restaurant_service.service;
 
+import com.restaurant.restaurant_service.dto.MenuCategoryRequest;
 import com.restaurant.restaurant_service.dto.MenuCategoryResponse;
 import com.restaurant.restaurant_service.entity.MenuCategory;
+import com.restaurant.restaurant_service.exception.ConflictException;
 import com.restaurant.restaurant_service.exception.ResourceNotFoundException;
 import com.restaurant.restaurant_service.repository.MenuCategoryRepository;
 import org.springframework.stereotype.Service;
@@ -32,5 +34,18 @@ public class MenuCategoryService {
     public MenuCategory getCategory(Long categoryId) {
         return menuCategoryRepository.findById(categoryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Menu category " + categoryId + " was not found"));
+    }
+
+    @Transactional
+    public MenuCategoryResponse create(MenuCategoryRequest request) {
+        String name = request.name().trim();
+        if (menuCategoryRepository.existsByNameIgnoreCase(name)) {
+            throw new ConflictException("Menu category " + name + " already exists");
+        }
+
+        MenuCategory category = new MenuCategory();
+        category.setName(name);
+        category.setDisplayOrder(request.displayOrder());
+        return MenuCategoryResponse.from(menuCategoryRepository.save(category));
     }
 }

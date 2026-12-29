@@ -8,4 +8,6 @@ import java.util.List;
 public interface MenuCategoryRepository extends JpaRepository<MenuCategory, Long> {
 
     List<MenuCategory> findAllByOrderByDisplayOrderAsc();
+
+    boolean existsByNameIgnoreCase(String name);
 }

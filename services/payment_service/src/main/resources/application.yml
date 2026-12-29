@@ -32,6 +32,10 @@ services:
   order:
     base-url: ${ORDER_SERVICE_URL:http://localhost:8084}
 
+payment:
+  simulated:
+    checkout-base-url: ${PAYMENT_CHECKOUT_BASE_URL:http://localhost:8090/simulated-checkout}
+
 eureka:
   instance:
     prefer-ip-address: true

@@ -37,6 +37,13 @@ public class PaymentWriter {
         return new CreatePaymentResult(PaymentResponse.from(saved), true);
     }
 
+    @Transactional
+    public Payment markPaid(Payment payment) {
+        Payment saved = paymentRepository.saveAndFlush(payment);
+        notifyOrderPaidAfterCommit(saved.getOrderId());
+        return saved;
+    }
+
     private void notifyOrderPaidAfterCommit(Long orderId) {
         String accessToken = accessTokenResolver.currentToken();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

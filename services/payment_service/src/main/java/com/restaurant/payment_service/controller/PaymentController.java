@@ -57,4 +57,9 @@ public class PaymentController {
     public PaymentResponse getMineByOrder(@AuthenticationPrincipal Jwt jwt, @PathVariable Long orderId) {
         return paymentService.getMineByOrderId(jwt, orderId);
     }
+
+    @PostMapping("/{paymentId}/verify")
+    public PaymentResponse verify(@AuthenticationPrincipal Jwt jwt, @PathVariable Long paymentId) {
+        return paymentService.verifyMine(jwt, paymentId);
+    }
 }

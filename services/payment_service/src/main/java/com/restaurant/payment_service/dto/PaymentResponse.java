@@ -16,9 +16,13 @@ public record PaymentResponse(
         FulfillmentType fulfillmentType,
         BigDecimal amount,
         Method method,
+        Payment.Provider provider,
+        String providerReference,
+        String checkoutUrl,
         Status status,
         Instant createdAt,
-        Instant paidAt
+        Instant paidAt,
+        Instant failedAt
 ) {
     public static PaymentResponse from(Payment payment) {
         return new PaymentResponse(
@@ -29,9 +33,13 @@ public record PaymentResponse(
                 payment.getFulfillmentType(),
                 payment.getAmount(),
                 payment.getMethod(),
+                payment.getProvider(),
+                payment.getProviderReference(),
+                payment.getCheckoutUrl(),
                 payment.getStatus(),
                 payment.getCreatedAt(),
-                payment.getPaidAt()
+                payment.getPaidAt(),
+                payment.getFailedAt()
         );
     }
 }

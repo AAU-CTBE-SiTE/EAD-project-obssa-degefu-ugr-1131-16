@@ -9,6 +9,8 @@ import com.restaurant.payment_service.entity.Payment;
 import com.restaurant.payment_service.exception.BadRequestException;
 import com.restaurant.payment_service.exception.ConflictException;
 import com.restaurant.payment_service.exception.ResourceNotFoundException;
+import com.restaurant.payment_service.provider.CheckoutSession;
+import com.restaurant.payment_service.provider.PaymentProviderRegistry;
 import com.restaurant.payment_service.repository.PaymentRepository;
 import com.restaurant.payment_service.security.AccessTokenResolver;
 import com.restaurant.payment_service.security.JwtUsers;
@@ -33,19 +35,22 @@ public class PaymentService {
     private final AccessTokenResolver accessTokenResolver;
     private final IdempotencySupport idempotencySupport;
     private final PaymentWriter paymentWriter;
+    private final PaymentProviderRegistry paymentProviderRegistry;
 
     public PaymentService(
             PaymentRepository paymentRepository,
             OrderClient orderClient,
             AccessTokenResolver accessTokenResolver,
             IdempotencySupport idempotencySupport,
-            PaymentWriter paymentWriter
+            PaymentWriter paymentWriter,
+            PaymentProviderRegistry paymentProviderRegistry
     ) {
         this.paymentRepository = paymentRepository;
         this.orderClient = orderClient;
         this.accessTokenResolver = accessTokenResolver;
         this.idempotencySupport = idempotencySupport;
         this.paymentWriter = paymentWriter;
+        this.paymentProviderRegistry = paymentProviderRegistry;
     }
 
     public CreatePaymentResult create(Jwt jwt, CreatePaymentRequest request, String idempotencyKeyHeader) {
@@ -91,11 +96,11 @@ public class PaymentService {
         payment.setIdempotencyKey(idempotencyKey);
         payment.setIdempotencyRequestHash(requestHash);
 
+        payment.setStatus(Payment.Status.PENDING);
         if (request.method() == Payment.Method.SIMULATED) {
-            payment.setStatus(Payment.Status.PAID);
-            payment.setPaidAt(now);
-        } else {
-            payment.setStatus(Payment.Status.PENDING);
+            CheckoutSession checkout = paymentProviderRegistry.require(Payment.Provider.SIMULATED).initialize(payment);
+            payment.setProviderReference(checkout.providerReference());
+            payment.setCheckoutUrl(checkout.checkoutUrl());
         }
 
         try {
@@ -135,6 +140,41 @@ public class PaymentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Payment " + paymentId + " was not found"));
         if (!payment.getCustomerUserId().equals(JwtUsers.userId(jwt))) {
             throw new ResourceNotFoundException("Payment " + paymentId + " was not found");
+        }
+        return PaymentResponse.from(payment);
+    }
+
+    public PaymentResponse verifyMine(Jwt jwt, Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment " + paymentId + " was not found"));
+        if (!payment.getCustomerUserId().equals(JwtUsers.userId(jwt))) {
+            throw new ResourceNotFoundException("Payment " + paymentId + " was not found");
+        }
+        if (payment.getMethod() == Payment.Method.CASH) {
+            throw new BadRequestException("Cash payments are received by staff");
+        }
+        if (payment.getStatus() == Payment.Status.FAILED) {
+            throw new ConflictException("Payment " + paymentId + " has failed");
+        }
+        if (payment.getStatus() == Payment.Status.PAID) {
+            orderClient.markPaidForCustomer(accessTokenResolver.currentToken(), payment.getOrderId());
+            return PaymentResponse.from(payment);
+        }
+
+        Payment.Status providerStatus = paymentProviderRegistry.require(payment.getProvider()).verify(payment);
+        if (providerStatus == Payment.Status.PAID) {
+            Instant now = Instant.now();
+            payment.setStatus(Payment.Status.PAID);
+            payment.setPaidAt(now);
+            payment.setUpdatedAt(now);
+            return PaymentResponse.from(paymentWriter.markPaid(payment));
+        }
+        if (providerStatus == Payment.Status.FAILED) {
+            Instant now = Instant.now();
+            payment.setStatus(Payment.Status.FAILED);
+            payment.setFailedAt(now);
+            payment.setUpdatedAt(now);
+            return PaymentResponse.from(paymentRepository.save(payment));
         }
         return PaymentResponse.from(payment);
     }

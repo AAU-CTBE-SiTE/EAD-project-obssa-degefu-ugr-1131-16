@@ -37,4 +37,17 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             @Param("orderId") Long orderId,
             @Param("customerUserId") Long customerUserId
     );
+
+    @Query("""
+            SELECT DISTINCT o
+            FROM Order o
+            LEFT JOIN FETCH o.items
+            WHERE (:branchId IS NULL OR o.branchId = :branchId)
+              AND (:status IS NULL OR o.status = :status)
+            ORDER BY o.createdAt DESC
+            """)
+    java.util.List<Order> findStaffOrders(
+            @Param("branchId") Long branchId,
+            @Param("status") Order.Status status
+    );
 }

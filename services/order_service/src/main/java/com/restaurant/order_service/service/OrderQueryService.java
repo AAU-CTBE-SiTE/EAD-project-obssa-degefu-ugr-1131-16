@@ -1,6 +1,7 @@
 package com.restaurant.order_service.service;
 
 import com.restaurant.order_service.dto.OrderResponse;
+import com.restaurant.order_service.entity.Order;
 import com.restaurant.order_service.exception.ResourceNotFoundException;
 import com.restaurant.order_service.repository.OrderRepository;
 import com.restaurant.order_service.security.JwtUsers;
@@ -30,6 +31,18 @@ public class OrderQueryService {
     public OrderResponse getMine(Jwt jwt, Long orderId) {
         Long customerUserId = JwtUsers.userId(jwt);
         return orderRepository.findByIdAndCustomerUserIdWithItems(orderId, customerUserId)
+                .map(OrderResponse::from)
+                .orElseThrow(() -> new ResourceNotFoundException("Order " + orderId + " was not found"));
+    }
+
+    public List<OrderResponse> listForStaff(Long branchId, Order.Status status) {
+        return orderRepository.findStaffOrders(branchId, status).stream()
+                .map(OrderResponse::from)
+                .toList();
+    }
+
+    public OrderResponse getForStaff(Long orderId) {
+        return orderRepository.findByIdWithItems(orderId)
                 .map(OrderResponse::from)
                 .orElseThrow(() -> new ResourceNotFoundException("Order " + orderId + " was not found"));
     }

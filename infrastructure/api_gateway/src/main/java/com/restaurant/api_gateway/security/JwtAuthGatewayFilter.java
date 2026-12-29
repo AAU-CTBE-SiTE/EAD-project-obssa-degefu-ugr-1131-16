@@ -29,6 +29,7 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
             "/api/v1/health",
             "/api/v1/auth/login",
             "/api/v1/auth/register",
+            "/api/v1/auth/refresh",
             "/api/v1/auth/logout"
     );
 
@@ -47,21 +48,24 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
         String path = request.getURI().getPath();
         String token = resolveToken(request);
 
+        boolean publicPath = isPublic(request.getMethod(), path);
+
         if (StringUtils.hasText(token)) {
             try {
                 jwtDecoder.decode(token);
+                ServerHttpRequest mutated = request.mutate()
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .build();
+                return chain.filter(exchange.mutate().request(mutated).build());
             } catch (JwtException exception) {
-                exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-                return exchange.getResponse().setComplete();
+                if (!publicPath) {
+                    exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+                    return exchange.getResponse().setComplete();
+                }
             }
-
-            ServerHttpRequest mutated = request.mutate()
-                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
-                    .build();
-            return chain.filter(exchange.mutate().request(mutated).build());
         }
 
-        if (isPublic(request.getMethod(), path)) {
+        if (publicPath) {
             return chain.filter(exchange);
         }
 

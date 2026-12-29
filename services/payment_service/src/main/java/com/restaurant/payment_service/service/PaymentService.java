@@ -1,0 +1,95 @@
+package com.restaurant.payment_service.service;
+
+import com.restaurant.payment_service.client.OrderClient;
+import com.restaurant.payment_service.client.OrderClientResponse;
+import com.restaurant.payment_service.dto.CreatePaymentRequest;
+import com.restaurant.payment_service.dto.PaymentResponse;
+import com.restaurant.payment_service.entity.Payment;
+import com.restaurant.payment_service.exception.BadRequestException;
+import com.restaurant.payment_service.exception.ConflictException;
+import com.restaurant.payment_service.exception.ResourceNotFoundException;
+import com.restaurant.payment_service.repository.PaymentRepository;
+import com.restaurant.payment_service.security.AccessTokenResolver;
+import com.restaurant.payment_service.security.JwtUsers;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
+
+@Service
+public class PaymentService {
+
+    private final PaymentRepository paymentRepository;
+    private final OrderClient orderClient;
+    private final AccessTokenResolver accessTokenResolver;
+
+    public PaymentService(
+            PaymentRepository paymentRepository,
+            OrderClient orderClient,
+            AccessTokenResolver accessTokenResolver
+    ) {
+        this.paymentRepository = paymentRepository;
+        this.orderClient = orderClient;
+        this.accessTokenResolver = accessTokenResolver;
+    }
+
+    @Transactional
+    public PaymentResponse create(Jwt jwt, CreatePaymentRequest request) {
+        Long customerUserId = JwtUsers.userId(jwt);
+        OrderClientResponse order = orderClient.getMyOrder(accessTokenResolver.currentToken(), request.orderId());
+
+        if ("CANCELLED".equals(order.status())) {
+            throw new ConflictException("Cancelled orders cannot be paid");
+        }
+        if ("PAID".equals(order.paymentStatus())) {
+            throw new ConflictException("Order " + order.id() + " is already paid");
+        }
+        if (paymentRepository.findByOrderId(order.id()).isPresent()) {
+            throw new ConflictException("Order " + order.id() + " already has a payment");
+        }
+
+        Payment.FulfillmentType fulfillmentType = Payment.FulfillmentType.valueOf(order.fulfillmentType());
+        if (request.method() == Payment.Method.CASH && fulfillmentType != Payment.FulfillmentType.PICKUP) {
+            throw new BadRequestException("Cash payment is only allowed for pickup orders");
+        }
+
+        Instant now = Instant.now();
+        Payment payment = new Payment();
+        payment.setOrderId(order.id());
+        payment.setCustomerUserId(customerUserId);
+        payment.setBranchId(order.branchId());
+        payment.setFulfillmentType(fulfillmentType);
+        payment.setAmount(order.total());
+        payment.setMethod(request.method());
+        payment.setCreatedAt(now);
+        payment.setUpdatedAt(now);
+
+        if (request.method() == Payment.Method.SIMULATED) {
+            payment.setStatus(Payment.Status.PAID);
+            payment.setPaidAt(now);
+        } else {
+            payment.setStatus(Payment.Status.PENDING);
+        }
+
+        return PaymentResponse.from(paymentRepository.save(payment));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentResponse> listMine(Jwt jwt) {
+        return paymentRepository.findByCustomerUserIdOrderByCreatedAtDesc(JwtUsers.userId(jwt)).stream()
+                .map(PaymentResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentResponse getMine(Jwt jwt, Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment " + paymentId + " was not found"));
+        if (!payment.getCustomerUserId().equals(JwtUsers.userId(jwt))) {
+            throw new ResourceNotFoundException("Payment " + paymentId + " was not found");
+        }
+        return PaymentResponse.from(payment);
+    }
+}

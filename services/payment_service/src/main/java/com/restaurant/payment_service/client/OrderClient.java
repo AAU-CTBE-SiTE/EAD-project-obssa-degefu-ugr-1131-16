@@ -1,0 +1,49 @@
+package com.restaurant.payment_service.client;
+
+import com.restaurant.payment_service.exception.ResourceNotFoundException;
+import com.restaurant.payment_service.exception.ServiceUnavailableException;
+import com.restaurant.payment_service.exception.UnauthorizedException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+@Component
+public class OrderClient {
+
+    private final RestClient orderRestClient;
+
+    public OrderClient(RestClient orderRestClient) {
+        this.orderRestClient = orderRestClient;
+    }
+
+    public OrderClientResponse getMyOrder(String accessToken, Long orderId) {
+        try {
+            OrderClientResponse order = orderRestClient.get()
+                    .uri("/api/v1/orders/{orderId}", orderId)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .onStatus(status -> status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN, (request, response) -> {
+                        throw new UnauthorizedException("Order lookup was rejected");
+                    })
+                    .onStatus(status -> status == HttpStatus.NOT_FOUND, (request, response) -> {
+                        throw new ResourceNotFoundException("Order " + orderId + " was not found");
+                    })
+                    .onStatus(HttpStatusCode::is4xxClientError, (request, response) -> {
+                        throw new ResourceNotFoundException("Order " + orderId + " was not found");
+                    })
+                    .body(OrderClientResponse.class);
+
+            if (order == null) {
+                throw new ResourceNotFoundException("Order " + orderId + " was not found");
+            }
+            return order;
+        } catch (UnauthorizedException | ResourceNotFoundException exception) {
+            throw exception;
+        } catch (RestClientException exception) {
+            throw new ServiceUnavailableException("Order service is unavailable");
+        }
+    }
+}

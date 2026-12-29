@@ -42,4 +42,9 @@ public class PaymentController {
     public PaymentResponse getMine(@AuthenticationPrincipal Jwt jwt, @PathVariable Long paymentId) {
         return paymentService.getMine(jwt, paymentId);
     }
+
+    @GetMapping("/orders/{orderId}")
+    public PaymentResponse getMineByOrder(@AuthenticationPrincipal Jwt jwt, @PathVariable Long orderId) {
+        return paymentService.getMineByOrderId(jwt, orderId);
+    }
 }

@@ -1,5 +1,6 @@
 package com.restaurant.payment_service.client;
 
+import com.restaurant.payment_service.exception.ConflictException;
 import com.restaurant.payment_service.exception.ResourceNotFoundException;
 import com.restaurant.payment_service.exception.ServiceUnavailableException;
 import com.restaurant.payment_service.exception.UnauthorizedException;
@@ -41,6 +42,37 @@ public class OrderClient {
             }
             return order;
         } catch (UnauthorizedException | ResourceNotFoundException exception) {
+            throw exception;
+        } catch (RestClientException exception) {
+            throw new ServiceUnavailableException("Order service is unavailable");
+        }
+    }
+
+    public void markPaidForCustomer(String accessToken, Long orderId) {
+        markPaid(accessToken, "/api/v1/orders/{orderId}/paid", orderId);
+    }
+
+    public void markPaidForStaff(String accessToken, Long orderId) {
+        markPaid(accessToken, "/api/v1/staff/orders/{orderId}/paid", orderId);
+    }
+
+    private void markPaid(String accessToken, String path, Long orderId) {
+        try {
+            orderRestClient.post()
+                    .uri(path, orderId)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .onStatus(status -> status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN, (request, response) -> {
+                        throw new UnauthorizedException("Order payment update was rejected");
+                    })
+                    .onStatus(status -> status == HttpStatus.NOT_FOUND, (request, response) -> {
+                        throw new ResourceNotFoundException("Order " + orderId + " was not found");
+                    })
+                    .onStatus(status -> status == HttpStatus.CONFLICT, (request, response) -> {
+                        throw new ConflictException("Order " + orderId + " could not be marked as paid");
+                    })
+                    .toBodilessEntity();
+        } catch (UnauthorizedException | ResourceNotFoundException | ConflictException exception) {
             throw exception;
         } catch (RestClientException exception) {
             throw new ServiceUnavailableException("Order service is unavailable");

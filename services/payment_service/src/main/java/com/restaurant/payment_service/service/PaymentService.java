@@ -14,6 +14,8 @@ import com.restaurant.payment_service.security.JwtUsers;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 import java.util.List;
@@ -73,7 +75,11 @@ public class PaymentService {
             payment.setStatus(Payment.Status.PENDING);
         }
 
-        return PaymentResponse.from(paymentRepository.save(payment));
+        Payment saved = paymentRepository.save(payment);
+        if (saved.getStatus() == Payment.Status.PAID) {
+            notifyOrderPaidAfterCommit(saved.getOrderId(), false);
+        }
+        return PaymentResponse.from(saved);
     }
 
     @Transactional(readOnly = true)
@@ -94,6 +100,16 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
+    public PaymentResponse getMineByOrderId(Jwt jwt, Long orderId) {
+        Payment payment = paymentRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment for order " + orderId + " was not found"));
+        if (!payment.getCustomerUserId().equals(JwtUsers.userId(jwt))) {
+            throw new ResourceNotFoundException("Payment for order " + orderId + " was not found");
+        }
+        return PaymentResponse.from(payment);
+    }
+
+    @Transactional(readOnly = true)
     public List<PaymentResponse> listForStaff(Long branchId) {
         List<Payment> payments = branchId == null
                 ? paymentRepository.findAllByOrderByCreatedAtDesc()
@@ -105,6 +121,13 @@ public class PaymentService {
     public PaymentResponse getForStaff(Long paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment " + paymentId + " was not found"));
+        return PaymentResponse.from(payment);
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentResponse getForStaffByOrderId(Long orderId) {
+        Payment payment = paymentRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment for order " + orderId + " was not found"));
         return PaymentResponse.from(payment);
     }
 
@@ -123,6 +146,22 @@ public class PaymentService {
         payment.setStatus(Payment.Status.PAID);
         payment.setPaidAt(now);
         payment.setUpdatedAt(now);
-        return PaymentResponse.from(paymentRepository.save(payment));
+        Payment saved = paymentRepository.save(payment);
+        notifyOrderPaidAfterCommit(saved.getOrderId(), true);
+        return PaymentResponse.from(saved);
+    }
+
+    private void notifyOrderPaidAfterCommit(Long orderId, boolean staffCall) {
+        String accessToken = accessTokenResolver.currentToken();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                if (staffCall) {
+                    orderClient.markPaidForStaff(accessToken, orderId);
+                } else {
+                    orderClient.markPaidForCustomer(accessToken, orderId);
+                }
+            }
+        });
     }
 }

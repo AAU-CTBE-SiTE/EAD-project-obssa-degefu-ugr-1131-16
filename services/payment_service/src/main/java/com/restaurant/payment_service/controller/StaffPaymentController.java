@@ -31,6 +31,11 @@ public class StaffPaymentController {
         return paymentService.getForStaff(paymentId);
     }
 
+    @GetMapping("/orders/{orderId}")
+    public PaymentResponse getByOrder(@PathVariable Long orderId) {
+        return paymentService.getForStaffByOrderId(orderId);
+    }
+
     @PostMapping("/{paymentId}/receive")
     public PaymentResponse receiveCash(@PathVariable Long paymentId) {
         return paymentService.receiveCash(paymentId);

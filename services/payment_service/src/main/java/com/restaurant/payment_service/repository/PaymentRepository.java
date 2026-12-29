@@ -11,6 +11,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByOrderId(Long orderId);
 
+    Optional<Payment> findByCustomerUserIdAndIdempotencyKey(Long customerUserId, String idempotencyKey);
+
     Page<Payment> findByCustomerUserId(Long customerUserId, Pageable pageable);
 
     Page<Payment> findByBranchId(Long branchId, Pageable pageable);

@@ -70,4 +70,10 @@ public class Payment {
 
     @Column(name = "paid_at")
     private Instant paidAt;
+
+    @Column(name = "idempotency_key", nullable = false, length = 80)
+    private String idempotencyKey;
+
+    @Column(name = "idempotency_request_hash", nullable = false, length = 64)
+    private String idempotencyRequestHash;
 }

@@ -3,6 +3,7 @@ package com.restaurant.payment_service.service;
 import com.restaurant.payment_service.client.OrderClient;
 import com.restaurant.payment_service.client.OrderClientResponse;
 import com.restaurant.payment_service.dto.CreatePaymentRequest;
+import com.restaurant.payment_service.dto.CreatePaymentResult;
 import com.restaurant.payment_service.dto.PaymentResponse;
 import com.restaurant.payment_service.entity.Payment;
 import com.restaurant.payment_service.exception.BadRequestException;
@@ -14,6 +15,7 @@ import com.restaurant.payment_service.security.JwtUsers;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -29,20 +31,33 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderClient orderClient;
     private final AccessTokenResolver accessTokenResolver;
+    private final IdempotencySupport idempotencySupport;
+    private final PaymentWriter paymentWriter;
 
     public PaymentService(
             PaymentRepository paymentRepository,
             OrderClient orderClient,
-            AccessTokenResolver accessTokenResolver
+            AccessTokenResolver accessTokenResolver,
+            IdempotencySupport idempotencySupport,
+            PaymentWriter paymentWriter
     ) {
         this.paymentRepository = paymentRepository;
         this.orderClient = orderClient;
         this.accessTokenResolver = accessTokenResolver;
+        this.idempotencySupport = idempotencySupport;
+        this.paymentWriter = paymentWriter;
     }
 
-    @Transactional
-    public PaymentResponse create(Jwt jwt, CreatePaymentRequest request) {
+    public CreatePaymentResult create(Jwt jwt, CreatePaymentRequest request, String idempotencyKeyHeader) {
         Long customerUserId = JwtUsers.userId(jwt);
+        String idempotencyKey = idempotencySupport.requireKey(idempotencyKeyHeader);
+        String requestHash = idempotencySupport.hashRequest(request);
+
+        var existing = paymentRepository.findByCustomerUserIdAndIdempotencyKey(customerUserId, idempotencyKey);
+        if (existing.isPresent()) {
+            return replayOrConflict(existing.get(), requestHash);
+        }
+
         OrderClientResponse order = orderClient.getMyOrder(accessTokenResolver.currentToken(), request.orderId());
 
         if ("CANCELLED".equals(order.status())) {
@@ -70,6 +85,8 @@ public class PaymentService {
         payment.setMethod(request.method());
         payment.setCreatedAt(now);
         payment.setUpdatedAt(now);
+        payment.setIdempotencyKey(idempotencyKey);
+        payment.setIdempotencyRequestHash(requestHash);
 
         if (request.method() == Payment.Method.SIMULATED) {
             payment.setStatus(Payment.Status.PAID);
@@ -78,11 +95,28 @@ public class PaymentService {
             payment.setStatus(Payment.Status.PENDING);
         }
 
-        Payment saved = paymentRepository.save(payment);
-        if (saved.getStatus() == Payment.Status.PAID) {
-            notifyOrderPaidAfterCommit(saved.getOrderId(), false);
+        try {
+            return paymentWriter.saveNew(payment);
+        } catch (DataIntegrityViolationException exception) {
+            var raced = paymentRepository.findByCustomerUserIdAndIdempotencyKey(customerUserId, idempotencyKey);
+            if (raced.isPresent()) {
+                return replayOrConflict(raced.get(), requestHash);
+            }
+            if (paymentRepository.findByOrderId(order.id()).isPresent()) {
+                throw new ConflictException("Order " + order.id() + " already has a payment");
+            }
+            throw exception;
         }
-        return PaymentResponse.from(saved);
+    }
+
+    private CreatePaymentResult replayOrConflict(Payment payment, String requestHash) {
+        if (!requestHash.equals(payment.getIdempotencyRequestHash())) {
+            throw new ConflictException("Idempotency-Key was already used with a different request");
+        }
+        if (payment.getStatus() == Payment.Status.PAID) {
+            orderClient.markPaidForCustomer(accessTokenResolver.currentToken(), payment.getOrderId());
+        }
+        return new CreatePaymentResult(PaymentResponse.from(payment), false);
     }
 
     @Transactional(readOnly = true)

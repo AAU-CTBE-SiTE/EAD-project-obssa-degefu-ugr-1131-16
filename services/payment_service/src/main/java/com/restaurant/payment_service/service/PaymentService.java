@@ -92,4 +92,37 @@ public class PaymentService {
         }
         return PaymentResponse.from(payment);
     }
+
+    @Transactional(readOnly = true)
+    public List<PaymentResponse> listForStaff(Long branchId) {
+        List<Payment> payments = branchId == null
+                ? paymentRepository.findAllByOrderByCreatedAtDesc()
+                : paymentRepository.findByBranchIdOrderByCreatedAtDesc(branchId);
+        return payments.stream().map(PaymentResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentResponse getForStaff(Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment " + paymentId + " was not found"));
+        return PaymentResponse.from(payment);
+    }
+
+    @Transactional
+    public PaymentResponse receiveCash(Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment " + paymentId + " was not found"));
+        if (payment.getMethod() != Payment.Method.CASH) {
+            throw new ConflictException("Only cash payments can be marked as received");
+        }
+        if (payment.getStatus() == Payment.Status.PAID) {
+            throw new ConflictException("Payment " + paymentId + " is already paid");
+        }
+
+        Instant now = Instant.now();
+        payment.setStatus(Payment.Status.PAID);
+        payment.setPaidAt(now);
+        payment.setUpdatedAt(now);
+        return PaymentResponse.from(paymentRepository.save(payment));
+    }
 }

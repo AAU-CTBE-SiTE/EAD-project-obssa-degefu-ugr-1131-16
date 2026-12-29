@@ -1,10 +1,14 @@
 package com.restaurant.order_service.repository;
 
 import com.restaurant.order_service.entity.Order;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
@@ -17,14 +21,15 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             """)
     Optional<Order> findByIdWithItems(@Param("orderId") Long orderId);
 
+    Page<Order> findByCustomerUserId(Long customerUserId, Pageable pageable);
+
     @Query("""
             SELECT DISTINCT o
             FROM Order o
             LEFT JOIN FETCH o.items
-            WHERE o.customerUserId = :customerUserId
-            ORDER BY o.createdAt DESC
+            WHERE o.id IN :orderIds
             """)
-    java.util.List<Order> findByCustomerUserIdWithItems(@Param("customerUserId") Long customerUserId);
+    List<Order> findByIdInWithItems(@Param("orderIds") Collection<Long> orderIds);
 
     @Query("""
             SELECT o
@@ -39,15 +44,14 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     );
 
     @Query("""
-            SELECT DISTINCT o
+            SELECT o
             FROM Order o
-            LEFT JOIN FETCH o.items
             WHERE (:branchId IS NULL OR o.branchId = :branchId)
               AND (:status IS NULL OR o.status = :status)
-            ORDER BY o.createdAt DESC
             """)
-    java.util.List<Order> findStaffOrders(
+    Page<Order> findStaffOrders(
             @Param("branchId") Long branchId,
-            @Param("status") Order.Status status
+            @Param("status") Order.Status status,
+            Pageable pageable
     );
 }

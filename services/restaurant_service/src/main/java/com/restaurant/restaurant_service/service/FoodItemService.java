@@ -8,10 +8,12 @@ import com.restaurant.restaurant_service.exception.ConflictException;
 import com.restaurant.restaurant_service.exception.ResourceNotFoundException;
 import com.restaurant.restaurant_service.repository.FoodItemRepository;
 import com.restaurant.restaurant_service.repository.MenuCategoryRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -25,10 +27,11 @@ public class FoodItemService {
         this.menuCategoryRepository = menuCategoryRepository;
     }
 
-    public List<FoodItemResponse> findAll() {
-        return foodItemRepository.findAllWithCategory().stream()
-                .map(FoodItemResponse::from)
-                .toList();
+    public Page<FoodItemResponse> findAll(Pageable pageable) {
+        Pageable sortedPageable = pageable.getSort().isSorted()
+                ? pageable
+                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("id"));
+        return foodItemRepository.findAllWithCategory(sortedPageable).map(FoodItemResponse::from);
     }
 
     public FoodItemResponse findById(Long foodItemId) {

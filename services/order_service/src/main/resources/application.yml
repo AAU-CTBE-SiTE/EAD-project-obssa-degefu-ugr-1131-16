@@ -28,6 +28,9 @@ spring:
 jwt:
   secret: ${JWT_SECRET:ferfer-tera-local-dev-jwt-secret-key}
 
+internal:
+  service-secret: ${INTERNAL_SERVICE_SECRET:ferfer-tera-local-dev-internal-secret}
+
 services:
   restaurant:
     base-url: ${RESTAURANT_SERVICE_URL:http://localhost:8081}

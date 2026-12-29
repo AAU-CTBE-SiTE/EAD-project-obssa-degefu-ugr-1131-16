@@ -13,9 +13,39 @@ import org.springframework.web.client.RestClientException;
 public class PaymentClient {
 
     private final RestClient paymentRestClient;
+    private final String internalSecret;
 
-    public PaymentClient(RestClient paymentRestClient) {
+    public PaymentClient(
+            RestClient paymentRestClient,
+            @org.springframework.beans.factory.annotation.Value("${internal.service-secret}") String internalSecret
+    ) {
         this.paymentRestClient = paymentRestClient;
+        this.internalSecret = internalSecret;
+    }
+
+    public PaymentClientResponse getInternalPaymentByOrder(Long orderId) {
+        try {
+            PaymentClientResponse payment = paymentRestClient.get()
+                    .uri("/api/v1/internal/payments/orders/{orderId}", orderId)
+                    .header("X-Internal-Secret", internalSecret)
+                    .retrieve()
+                    .onStatus(status -> status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN, (request, response) -> {
+                        throw new UnauthorizedException("Payment lookup was rejected");
+                    })
+                    .onStatus(status -> status == HttpStatus.NOT_FOUND, (request, response) -> {
+                        throw new ResourceNotFoundException("Payment for order " + orderId + " was not found");
+                    })
+                    .body(PaymentClientResponse.class);
+
+            if (payment == null) {
+                throw new ResourceNotFoundException("Payment for order " + orderId + " was not found");
+            }
+            return payment;
+        } catch (UnauthorizedException | ResourceNotFoundException exception) {
+            throw exception;
+        } catch (RestClientException exception) {
+            throw new ServiceUnavailableException("Payment service is unavailable");
+        }
     }
 
     public PaymentClientResponse getCustomerPaymentByOrder(String accessToken, Long orderId) {

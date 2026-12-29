@@ -35,6 +35,10 @@ services:
 payment:
   simulated:
     checkout-base-url: ${PAYMENT_CHECKOUT_BASE_URL:http://localhost:8090/simulated-checkout}
+  webhook-secret: ${PAYMENT_WEBHOOK_SECRET:ferfer-tera-local-dev-webhook-secret}
+
+internal:
+  service-secret: ${INTERNAL_SERVICE_SECRET:ferfer-tera-local-dev-internal-secret}
 
 eureka:
   instance:

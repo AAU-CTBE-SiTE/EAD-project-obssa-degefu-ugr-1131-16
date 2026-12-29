@@ -9,4 +9,6 @@ public interface PaymentProvider {
     CheckoutSession initialize(Payment payment);
 
     Payment.Status verify(Payment payment);
+
+    WebhookNotification parseWebhook(byte[] rawBody, String signatureHeader);
 }

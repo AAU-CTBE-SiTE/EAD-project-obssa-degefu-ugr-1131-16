@@ -44,6 +44,24 @@ public class PaymentWriter {
         return saved;
     }
 
+    @Transactional
+    public Payment markPaidFromWebhook(Payment payment) {
+        Payment saved = paymentRepository.saveAndFlush(payment);
+        Long orderId = saved.getOrderId();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                orderClient.markPaidInternal(orderId);
+            }
+        });
+        return saved;
+    }
+
+    @Transactional
+    public Payment markFailed(Payment payment) {
+        return paymentRepository.saveAndFlush(payment);
+    }
+
     private void notifyOrderPaidAfterCommit(Long orderId) {
         String accessToken = accessTokenResolver.currentToken();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

@@ -11,6 +11,7 @@ import com.restaurant.payment_service.exception.ConflictException;
 import com.restaurant.payment_service.exception.ResourceNotFoundException;
 import com.restaurant.payment_service.provider.CheckoutSession;
 import com.restaurant.payment_service.provider.PaymentProviderRegistry;
+import com.restaurant.payment_service.provider.WebhookNotification;
 import com.restaurant.payment_service.repository.PaymentRepository;
 import com.restaurant.payment_service.security.AccessTokenResolver;
 import com.restaurant.payment_service.security.JwtUsers;
@@ -219,6 +220,40 @@ public class PaymentService {
         return PaymentResponse.from(payment);
     }
 
+    public PaymentResponse handleWebhook(String providerName, String signature, byte[] rawBody) {
+        WebhookNotification notification = paymentProviderRegistry.require(providerName).parseWebhook(rawBody, signature);
+        Payment payment = paymentRepository.findByProviderReference(notification.providerReference())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Payment for reference " + notification.providerReference() + " was not found"
+                ));
+
+        if (payment.getStatus() == Payment.Status.PAID) {
+            if (notification.status() != Payment.Status.PAID) {
+                throw new ConflictException("Payment " + payment.getId() + " is already paid");
+            }
+            orderClient.markPaidInternal(payment.getOrderId());
+            return PaymentResponse.from(payment);
+        }
+        if (payment.getStatus() == Payment.Status.FAILED) {
+            if (notification.status() != Payment.Status.FAILED) {
+                throw new ConflictException("Payment " + payment.getId() + " has failed");
+            }
+            return PaymentResponse.from(payment);
+        }
+
+        Instant now = Instant.now();
+        payment.setUpdatedAt(now);
+        if (notification.status() == Payment.Status.PAID) {
+            payment.setStatus(Payment.Status.PAID);
+            payment.setPaidAt(now);
+            return PaymentResponse.from(paymentWriter.markPaidFromWebhook(payment));
+        }
+
+        payment.setStatus(Payment.Status.FAILED);
+        payment.setFailedAt(now);
+        return PaymentResponse.from(paymentWriter.markFailed(payment));
+    }
+
     @Transactional
     public PaymentResponse receiveCash(Long paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
@@ -228,6 +263,9 @@ public class PaymentService {
         }
         if (payment.getStatus() == Payment.Status.PAID) {
             throw new ConflictException("Payment " + paymentId + " is already paid");
+        }
+        if (payment.getStatus() == Payment.Status.FAILED) {
+            throw new ConflictException("Payment " + paymentId + " has failed");
         }
 
         Instant now = Instant.now();

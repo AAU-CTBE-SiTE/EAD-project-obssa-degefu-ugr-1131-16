@@ -80,6 +80,26 @@ public class OrderStatusService {
     }
 
     @Transactional
+    public OrderResponse markPaidInternal(Long orderId) {
+        Order order = getOrder(orderId);
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            return OrderResponse.from(order);
+        }
+        PaymentClientResponse payment;
+        try {
+            payment = paymentClient.getInternalPaymentByOrder(order.getId());
+        } catch (ResourceNotFoundException exception) {
+            throw new ConflictException("Order " + order.getId() + " has not been paid");
+        }
+        if (!"PAID".equals(payment.status())) {
+            throw new ConflictException("Order " + order.getId() + " has not been paid");
+        }
+        order.setPaymentStatus(PaymentStatus.PAID);
+        order.setUpdatedAt(Instant.now());
+        return OrderResponse.from(order);
+    }
+
+    @Transactional
     public OrderResponse cancelMine(Jwt jwt, Long orderId) {
         Long customerUserId = JwtUsers.userId(jwt);
         Order order = orderRepository.findByIdAndCustomerUserIdWithItems(orderId, customerUserId)

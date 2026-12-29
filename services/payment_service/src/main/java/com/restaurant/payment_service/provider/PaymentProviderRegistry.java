@@ -26,4 +26,12 @@ public class PaymentProviderRegistry {
         }
         return paymentProvider;
     }
+
+    public PaymentProvider require(String providerName) {
+        try {
+            return require(Payment.Provider.valueOf(providerName.trim().toUpperCase()));
+        } catch (IllegalArgumentException | NullPointerException exception) {
+            throw new BadRequestException("Unknown payment provider " + providerName);
+        }
+    }
 }

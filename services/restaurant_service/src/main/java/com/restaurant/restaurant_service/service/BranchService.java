@@ -7,12 +7,13 @@ import com.restaurant.restaurant_service.entity.Branch.OccupancyLevel;
 import com.restaurant.restaurant_service.exception.ConflictException;
 import com.restaurant.restaurant_service.exception.ResourceNotFoundException;
 import com.restaurant.restaurant_service.repository.BranchRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-
-import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -26,21 +27,29 @@ public class BranchService {
         this.branchRepository = branchRepository;
     }
 
-    public List<BranchResponse> findBranches(String city, Boolean active) {
+    public Page<BranchResponse> findBranches(String city, Boolean active, Pageable pageable) {
         boolean hasCity = StringUtils.hasText(city);
-        List<Branch> branches;
+        Pageable sortedPageable = withDefaultSort(pageable, BRANCH_ORDER);
+        Page<Branch> branches;
 
         if (hasCity && active != null) {
-            branches = branchRepository.findByCityIgnoreCaseAndActive(city.trim(), active, BRANCH_ORDER);
+            branches = branchRepository.findByCityIgnoreCaseAndActive(city.trim(), active, sortedPageable);
         } else if (hasCity) {
-            branches = branchRepository.findByCityIgnoreCase(city.trim(), BRANCH_ORDER);
+            branches = branchRepository.findByCityIgnoreCase(city.trim(), sortedPageable);
         } else if (active != null) {
-            branches = branchRepository.findByActive(active, BRANCH_ORDER);
+            branches = branchRepository.findByActive(active, sortedPageable);
         } else {
-            branches = branchRepository.findAll(BRANCH_ORDER);
+            branches = branchRepository.findAll(sortedPageable);
         }
 
-        return branches.stream().map(BranchResponse::from).toList();
+        return branches.map(BranchResponse::from);
+    }
+
+    private Pageable withDefaultSort(Pageable pageable, Sort defaultSort) {
+        if (pageable.getSort().isSorted()) {
+            return pageable;
+        }
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), defaultSort);
     }
 
     public BranchResponse findById(Long branchId) {

@@ -1,18 +1,17 @@
 package com.restaurant.restaurant_service.repository;
 
 import com.restaurant.restaurant_service.entity.Branch;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-
-import java.util.List;
 
 public interface BranchRepository extends JpaRepository<Branch, Long> {
 
-    List<Branch> findByCityIgnoreCase(String city, Sort sort);
+    Page<Branch> findByCityIgnoreCase(String city, Pageable pageable);
 
-    List<Branch> findByActive(boolean active, Sort sort);
+    Page<Branch> findByActive(boolean active, Pageable pageable);
 
-    List<Branch> findByCityIgnoreCaseAndActive(String city, boolean active, Sort sort);
+    Page<Branch> findByCityIgnoreCaseAndActive(String city, boolean active, Pageable pageable);
 
     boolean existsByCodeIgnoreCase(String code);
 

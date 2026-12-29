@@ -8,6 +8,9 @@ import com.restaurant.restaurant_service.dto.BranchResponse;
 import com.restaurant.restaurant_service.service.BranchService;
 import com.restaurant.restaurant_service.service.MenuService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,11 +37,12 @@ public class BranchController {
     }
 
     @GetMapping
-    public List<BranchResponse> listBranches(
+    public Page<BranchResponse> listBranches(
             @RequestParam(required = false) String city,
-            @RequestParam(required = false) Boolean active
+            @RequestParam(required = false) Boolean active,
+            @PageableDefault(size = 10) Pageable pageable
     ) {
-        return branchService.findBranches(city, active);
+        return branchService.findBranches(city, active, pageable);
     }
 
     @GetMapping("/{branchId}")

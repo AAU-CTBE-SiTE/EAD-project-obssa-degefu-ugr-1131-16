@@ -72,7 +72,8 @@ public class SecurityConfig {
                         ).hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers(HttpMethod.PUT,
                                 "/api/v1/branches/**",
-                                "/api/v1/food-items/**"
+                                "/api/v1/food-items/**",
+                                "/api/v1/categories/**"
                         ).hasAnyRole("STAFF", "ADMIN")
                         .anyRequest().authenticated()
                 )

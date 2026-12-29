@@ -48,4 +48,17 @@ public class MenuCategoryService {
         category.setDisplayOrder(request.displayOrder());
         return MenuCategoryResponse.from(menuCategoryRepository.save(category));
     }
+
+    @Transactional
+    public MenuCategoryResponse update(Long categoryId, MenuCategoryRequest request) {
+        MenuCategory category = getCategory(categoryId);
+        String name = request.name().trim();
+        if (menuCategoryRepository.existsByNameIgnoreCaseAndIdNot(name, categoryId)) {
+            throw new ConflictException("Menu category " + name + " already exists");
+        }
+
+        category.setName(name);
+        category.setDisplayOrder(request.displayOrder());
+        return MenuCategoryResponse.from(category);
+    }
 }

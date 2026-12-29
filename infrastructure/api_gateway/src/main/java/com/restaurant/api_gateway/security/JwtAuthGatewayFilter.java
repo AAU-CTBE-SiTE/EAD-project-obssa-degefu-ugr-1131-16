@@ -77,6 +77,9 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
         if (PUBLIC_PREFIXES.stream().anyMatch(path::equals)) {
             return true;
         }
+        if (method == HttpMethod.POST && path.startsWith("/api/v1/payments/webhooks/")) {
+            return true;
+        }
         if (method != HttpMethod.GET) {
             return false;
         }

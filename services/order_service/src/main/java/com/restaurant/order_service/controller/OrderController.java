@@ -4,6 +4,7 @@ import com.restaurant.order_service.dto.OrderResponse;
 import com.restaurant.order_service.dto.PlaceOrderRequest;
 import com.restaurant.order_service.service.OrderPlacementService;
 import com.restaurant.order_service.service.OrderQueryService;
+import com.restaurant.order_service.service.OrderStatusService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,10 +25,16 @@ public class OrderController {
 
     private final OrderPlacementService orderPlacementService;
     private final OrderQueryService orderQueryService;
+    private final OrderStatusService orderStatusService;
 
-    public OrderController(OrderPlacementService orderPlacementService, OrderQueryService orderQueryService) {
+    public OrderController(
+            OrderPlacementService orderPlacementService,
+            OrderQueryService orderQueryService,
+            OrderStatusService orderStatusService
+    ) {
         this.orderPlacementService = orderPlacementService;
         this.orderQueryService = orderQueryService;
+        this.orderStatusService = orderStatusService;
     }
 
     @PostMapping
@@ -44,5 +51,10 @@ public class OrderController {
     @GetMapping("/{orderId}")
     public OrderResponse getMyOrder(@AuthenticationPrincipal Jwt jwt, @PathVariable Long orderId) {
         return orderQueryService.getMine(jwt, orderId);
+    }
+
+    @PostMapping("/{orderId}/cancel")
+    public OrderResponse cancelMyOrder(@AuthenticationPrincipal Jwt jwt, @PathVariable Long orderId) {
+        return orderStatusService.cancelMine(jwt, orderId);
     }
 }

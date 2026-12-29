@@ -57,4 +57,9 @@ public class OrderController {
     public OrderResponse cancelMyOrder(@AuthenticationPrincipal Jwt jwt, @PathVariable Long orderId) {
         return orderStatusService.cancelMine(jwt, orderId);
     }
+
+    @PostMapping("/{orderId}/paid")
+    public OrderResponse markPaid(@AuthenticationPrincipal Jwt jwt, @PathVariable Long orderId) {
+        return orderStatusService.markPaidForCustomer(jwt, orderId);
+    }
 }

@@ -22,6 +22,11 @@ public class RestClientConfig {
         return restClient(baseUrl);
     }
 
+    @Bean
+    RestClient paymentRestClient(@Value("${services.payment.base-url}") String baseUrl) {
+        return restClient(baseUrl);
+    }
+
     private RestClient restClient(String baseUrl) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))

@@ -1,12 +1,16 @@
 package com.restaurant.order_service.service;
 
+import com.restaurant.order_service.client.PaymentClient;
+import com.restaurant.order_service.client.PaymentClientResponse;
 import com.restaurant.order_service.dto.OrderResponse;
 import com.restaurant.order_service.entity.Order;
 import com.restaurant.order_service.entity.Order.FulfillmentType;
+import com.restaurant.order_service.entity.Order.PaymentStatus;
 import com.restaurant.order_service.entity.Order.Status;
 import com.restaurant.order_service.exception.ConflictException;
 import com.restaurant.order_service.exception.ResourceNotFoundException;
 import com.restaurant.order_service.repository.OrderRepository;
+import com.restaurant.order_service.security.AccessTokenResolver;
 import com.restaurant.order_service.security.JwtUsers;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -36,15 +40,42 @@ public class OrderStatusService {
     );
 
     private final OrderRepository orderRepository;
+    private final PaymentClient paymentClient;
+    private final AccessTokenResolver accessTokenResolver;
 
-    public OrderStatusService(OrderRepository orderRepository) {
+    public OrderStatusService(
+            OrderRepository orderRepository,
+            PaymentClient paymentClient,
+            AccessTokenResolver accessTokenResolver
+    ) {
         this.orderRepository = orderRepository;
+        this.paymentClient = paymentClient;
+        this.accessTokenResolver = accessTokenResolver;
     }
 
     @Transactional
     public OrderResponse updateStatus(Long orderId, Status nextStatus) {
         Order order = getOrder(orderId);
+        if (nextStatus == Status.CONFIRMED) {
+            markPaidIfPaymentReceived(order, true);
+        }
         transition(order, nextStatus);
+        return OrderResponse.from(order);
+    }
+
+    @Transactional
+    public OrderResponse markPaidForCustomer(Jwt jwt, Long orderId) {
+        Long customerUserId = JwtUsers.userId(jwt);
+        Order order = orderRepository.findByIdAndCustomerUserIdWithItems(orderId, customerUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order " + orderId + " was not found"));
+        markPaidIfPaymentReceived(order, false);
+        return OrderResponse.from(order);
+    }
+
+    @Transactional
+    public OrderResponse markPaidForStaff(Long orderId) {
+        Order order = getOrder(orderId);
+        markPaidIfPaymentReceived(order, true);
         return OrderResponse.from(order);
     }
 
@@ -67,6 +98,26 @@ public class OrderStatusService {
     private Order getOrder(Long orderId) {
         return orderRepository.findByIdWithItems(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order " + orderId + " was not found"));
+    }
+
+    private void markPaidIfPaymentReceived(Order order, boolean staffLookup) {
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            return;
+        }
+        String token = accessTokenResolver.currentToken();
+        PaymentClientResponse payment;
+        try {
+            payment = staffLookup
+                    ? paymentClient.getStaffPaymentByOrder(token, order.getId())
+                    : paymentClient.getCustomerPaymentByOrder(token, order.getId());
+        } catch (ResourceNotFoundException exception) {
+            throw new ConflictException("Order " + order.getId() + " has not been paid");
+        }
+        if (!"PAID".equals(payment.status())) {
+            throw new ConflictException("Order " + order.getId() + " has not been paid");
+        }
+        order.setPaymentStatus(PaymentStatus.PAID);
+        order.setUpdatedAt(Instant.now());
     }
 
     private void transition(Order order, Status nextStatus) {

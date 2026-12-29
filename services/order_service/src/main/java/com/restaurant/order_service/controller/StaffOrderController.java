@@ -54,4 +54,9 @@ public class StaffOrderController {
     public OrderResponse cancelOrder(@PathVariable Long orderId) {
         return orderStatusService.cancelForStaff(orderId);
     }
+
+    @PostMapping("/{orderId}/paid")
+    public OrderResponse markPaid(@PathVariable Long orderId) {
+        return orderStatusService.markPaidForStaff(orderId);
+    }
 }

@@ -31,14 +31,18 @@ public class Payment {
     }
 
     public enum Status {
-        PENDING, PAID
+        PENDING, PAID, FAILED
+    }
+
+    public enum Provider {
+        CASH, SIMULATED
     }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "order_id", nullable = false, unique = true)
+    @Column(name = "order_id", nullable = false)
     private Long orderId;
 
     @Column(name = "customer_user_id", nullable = false)
@@ -70,6 +74,19 @@ public class Payment {
 
     @Column(name = "paid_at")
     private Instant paidAt;
+
+    @Column(name = "failed_at")
+    private Instant failedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Provider provider;
+
+    @Column(name = "provider_reference", length = 80)
+    private String providerReference;
+
+    @Column(name = "checkout_url", length = 500)
+    private String checkoutUrl;
 
     @Column(name = "idempotency_key", nullable = false, length = 80)
     private String idempotencyKey;

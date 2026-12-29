@@ -66,9 +66,11 @@ public class PaymentService {
         if ("PAID".equals(order.paymentStatus())) {
             throw new ConflictException("Order " + order.id() + " is already paid");
         }
-        if (paymentRepository.findByOrderId(order.id()).isPresent()) {
-            throw new ConflictException("Order " + order.id() + " already has a payment");
-        }
+        paymentRepository.findFirstByOrderIdOrderByIdDesc(order.id()).ifPresent(existingPayment -> {
+            if (existingPayment.getStatus() != Payment.Status.FAILED) {
+                throw new ConflictException("Order " + order.id() + " already has a payment");
+            }
+        });
 
         Payment.FulfillmentType fulfillmentType = Payment.FulfillmentType.valueOf(order.fulfillmentType());
         if (request.method() == Payment.Method.CASH && fulfillmentType != Payment.FulfillmentType.PICKUP) {
@@ -83,6 +85,7 @@ public class PaymentService {
         payment.setFulfillmentType(fulfillmentType);
         payment.setAmount(order.total());
         payment.setMethod(request.method());
+        payment.setProvider(Payment.Provider.valueOf(request.method().name()));
         payment.setCreatedAt(now);
         payment.setUpdatedAt(now);
         payment.setIdempotencyKey(idempotencyKey);
@@ -102,7 +105,8 @@ public class PaymentService {
             if (raced.isPresent()) {
                 return replayOrConflict(raced.get(), requestHash);
             }
-            if (paymentRepository.findByOrderId(order.id()).isPresent()) {
+            var latest = paymentRepository.findFirstByOrderIdOrderByIdDesc(order.id());
+            if (latest.isPresent() && latest.get().getStatus() != Payment.Status.FAILED) {
                 throw new ConflictException("Order " + order.id() + " already has a payment");
             }
             throw exception;
@@ -137,7 +141,7 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public PaymentResponse getMineByOrderId(Jwt jwt, Long orderId) {
-        Payment payment = paymentRepository.findByOrderId(orderId)
+        Payment payment = paymentRepository.findFirstByOrderIdOrderByIdDesc(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment for order " + orderId + " was not found"));
         if (!payment.getCustomerUserId().equals(JwtUsers.userId(jwt))) {
             throw new ResourceNotFoundException("Payment for order " + orderId + " was not found");
@@ -170,7 +174,7 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public PaymentResponse getForStaffByOrderId(Long orderId) {
-        Payment payment = paymentRepository.findByOrderId(orderId)
+        Payment payment = paymentRepository.findFirstByOrderIdOrderByIdDesc(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment for order " + orderId + " was not found"));
         return PaymentResponse.from(payment);
     }

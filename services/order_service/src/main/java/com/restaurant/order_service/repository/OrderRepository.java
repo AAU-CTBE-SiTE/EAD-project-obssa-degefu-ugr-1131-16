@@ -16,4 +16,25 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             WHERE o.id = :orderId
             """)
     Optional<Order> findByIdWithItems(@Param("orderId") Long orderId);
+
+    @Query("""
+            SELECT DISTINCT o
+            FROM Order o
+            LEFT JOIN FETCH o.items
+            WHERE o.customerUserId = :customerUserId
+            ORDER BY o.createdAt DESC
+            """)
+    java.util.List<Order> findByCustomerUserIdWithItems(@Param("customerUserId") Long customerUserId);
+
+    @Query("""
+            SELECT o
+            FROM Order o
+            LEFT JOIN FETCH o.items
+            WHERE o.id = :orderId
+              AND o.customerUserId = :customerUserId
+            """)
+    Optional<Order> findByIdAndCustomerUserIdWithItems(
+            @Param("orderId") Long orderId,
+            @Param("customerUserId") Long customerUserId
+    );
 }

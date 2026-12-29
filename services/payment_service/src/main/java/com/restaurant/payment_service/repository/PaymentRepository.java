@@ -1,18 +1,17 @@
 package com.restaurant.payment_service.repository;
 
 import com.restaurant.payment_service.entity.Payment;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
 import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByOrderId(Long orderId);
 
-    List<Payment> findByCustomerUserIdOrderByCreatedAtDesc(Long customerUserId);
+    Page<Payment> findByCustomerUserId(Long customerUserId, Pageable pageable);
 
-    List<Payment> findByBranchIdOrderByCreatedAtDesc(Long branchId);
-
-    List<Payment> findAllByOrderByCreatedAtDesc();
+    Page<Payment> findByBranchId(Long branchId, Pageable pageable);
 }

@@ -4,6 +4,9 @@ import com.restaurant.payment_service.dto.CreatePaymentRequest;
 import com.restaurant.payment_service.dto.PaymentResponse;
 import com.restaurant.payment_service.service.PaymentService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -14,8 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/payments")
@@ -34,8 +35,11 @@ public class PaymentController {
     }
 
     @GetMapping
-    public List<PaymentResponse> listMine(@AuthenticationPrincipal Jwt jwt) {
-        return paymentService.listMine(jwt);
+    public Page<PaymentResponse> listMine(
+            @AuthenticationPrincipal Jwt jwt,
+            @PageableDefault(size = 10) Pageable pageable
+    ) {
+        return paymentService.listMine(jwt, pageable);
     }
 
     @GetMapping("/{paymentId}")

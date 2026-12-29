@@ -11,6 +11,10 @@ import com.restaurant.payment_service.exception.ResourceNotFoundException;
 import com.restaurant.payment_service.repository.PaymentRepository;
 import com.restaurant.payment_service.security.AccessTokenResolver;
 import com.restaurant.payment_service.security.JwtUsers;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +22,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
-import java.util.List;
 
 @Service
 public class PaymentService {
@@ -83,10 +86,9 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public List<PaymentResponse> listMine(Jwt jwt) {
-        return paymentRepository.findByCustomerUserIdOrderByCreatedAtDesc(JwtUsers.userId(jwt)).stream()
-                .map(PaymentResponse::from)
-                .toList();
+    public Page<PaymentResponse> listMine(Jwt jwt, Pageable pageable) {
+        return paymentRepository.findByCustomerUserId(JwtUsers.userId(jwt), withDefaultSort(pageable))
+                .map(PaymentResponse::from);
     }
 
     @Transactional(readOnly = true)
@@ -110,11 +112,19 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public List<PaymentResponse> listForStaff(Long branchId) {
-        List<Payment> payments = branchId == null
-                ? paymentRepository.findAllByOrderByCreatedAtDesc()
-                : paymentRepository.findByBranchIdOrderByCreatedAtDesc(branchId);
-        return payments.stream().map(PaymentResponse::from).toList();
+    public Page<PaymentResponse> listForStaff(Long branchId, Pageable pageable) {
+        Pageable sortedPageable = withDefaultSort(pageable);
+        Page<Payment> payments = branchId == null
+                ? paymentRepository.findAll(sortedPageable)
+                : paymentRepository.findByBranchId(branchId, sortedPageable);
+        return payments.map(PaymentResponse::from);
+    }
+
+    private Pageable withDefaultSort(Pageable pageable) {
+        if (pageable.getSort().isSorted()) {
+            return pageable;
+        }
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "createdAt"));
     }
 
     @Transactional(readOnly = true)

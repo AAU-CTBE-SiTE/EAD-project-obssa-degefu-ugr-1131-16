@@ -28,6 +28,15 @@ spring:
 jwt:
   secret: ${JWT_SECRET:ferfer-tera-local-dev-jwt-secret-key}
 
+services:
+  restaurant:
+    base-url: ${RESTAURANT_SERVICE_URL:http://localhost:8081}
+  customer:
+    base-url: ${CUSTOMER_SERVICE_URL:http://localhost:8083}
+
+order:
+  delivery-fee: ${ORDER_DELIVERY_FEE:60.00}
+
 eureka:
   instance:
     prefer-ip-address: true

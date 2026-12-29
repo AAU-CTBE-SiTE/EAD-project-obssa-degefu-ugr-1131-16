@@ -12,6 +12,10 @@ public class CookieOrHeaderBearerTokenResolver implements BearerTokenResolver {
 
     @Override
     public String resolve(HttpServletRequest request) {
+        if (isPublicAuthPath(request.getRequestURI())) {
+            return null;
+        }
+
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (StringUtils.hasText(authorization) && authorization.startsWith("Bearer ")) {
             return authorization.substring(7);
@@ -28,5 +32,12 @@ public class CookieOrHeaderBearerTokenResolver implements BearerTokenResolver {
             }
         }
         return null;
+    }
+
+    private boolean isPublicAuthPath(String path) {
+        return "/api/v1/auth/login".equals(path)
+                || "/api/v1/auth/register".equals(path)
+                || "/api/v1/auth/refresh".equals(path)
+                || "/api/v1/auth/logout".equals(path);
     }
 }

@@ -28,6 +28,7 @@ spring:
 jwt:
   secret: ${JWT_SECRET:ferfer-tera-local-dev-jwt-secret-key}
   expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
+  refresh-expiration-days: ${JWT_REFRESH_EXPIRATION_DAYS:7}
   cookie-secure: ${JWT_COOKIE_SECURE:false}
 
 eureka:

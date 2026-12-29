@@ -28,17 +28,20 @@ public class AuthService {
     private final UserAccountRepository userAccountRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
+    private final RefreshTokenService refreshTokenService;
     private final long expirationMinutes;
 
     public AuthService(
             UserAccountRepository userAccountRepository,
             PasswordEncoder passwordEncoder,
             JwtEncoder jwtEncoder,
+            RefreshTokenService refreshTokenService,
             @Value("${jwt.expiration-minutes}") long expirationMinutes
     ) {
         this.userAccountRepository = userAccountRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
+        this.refreshTokenService = refreshTokenService;
         this.expirationMinutes = expirationMinutes;
     }
 
@@ -60,7 +63,7 @@ public class AuthService {
         return toAuthResponse(saved);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse login(LoginRequest request) {
         UserAccount userAccount = userAccountRepository.findByEmailIgnoreCase(request.email().trim())
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
@@ -97,6 +100,23 @@ public class AuthService {
                 claims
         )).getTokenValue();
 
-        return new AuthResponse(token, "Bearer", expirationMinutes, UserResponse.from(userAccount));
+        return new AuthResponse(
+                token,
+                refreshTokenService.issue(userAccount),
+                "Bearer",
+                expirationMinutes,
+                UserResponse.from(userAccount)
+        );
+    }
+
+    @Transactional
+    public AuthResponse refresh(String rawRefreshToken) {
+        UserAccount userAccount = refreshTokenService.consume(rawRefreshToken);
+        return toAuthResponse(userAccount);
+    }
+
+    @Transactional
+    public void logout(String rawRefreshToken) {
+        refreshTokenService.revoke(rawRefreshToken);
     }
 }

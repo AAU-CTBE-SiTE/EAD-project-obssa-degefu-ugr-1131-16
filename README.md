@@ -1,5 +1,7 @@
 # Ferfer Tera Restaurant
 
+[![CI](https://github.com/AAU-CTBE-SiTE/EAD-project-obssa-degefu-ugr-1131-16/actions/workflows/ci.yml/badge.svg)](https://github.com/AAU-CTBE-SiTE/EAD-project-obssa-degefu-ugr-1131-16/actions/workflows/ci.yml)
+
 Ferfer Tera is a multi-branch restaurant system for browsing menus, placing pickup or delivery orders, running the kitchen desk, and asking a live assistant about dishes, hours, and orders.
 
 ## Architecture
@@ -76,6 +78,7 @@ Open:
 - Frontend: http://localhost:3000
 - Gateway: http://localhost:8090
 - Swagger UI: http://localhost:8090/swagger-ui.html
+- OpenAPI JSON: [docs/openapi](docs/openapi)
 
 To open Jaeger during a trace walkthrough:
 
@@ -126,6 +129,17 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for environment variables, local process star
 
 ![End-to-end Jaeger trace](docs/screenshots/jaeger.png)
 
-## API collection
+## API docs
 
-Import [docs/postman/Ferfer-Tera.postman_collection.json](docs/postman/Ferfer-Tera.postman_collection.json).
+Open [Swagger UI](http://localhost:8090/swagger-ui.html) and pick a service from the definition list. Use **Authorize** and paste a JWT from login. Public branch and menu reads do not need a token.
+
+Exported OpenAPI JSON:
+
+- [docs/openapi/auth-service.json](docs/openapi/auth-service.json)
+- [docs/openapi/restaurant-service.json](docs/openapi/restaurant-service.json)
+- [docs/openapi/customer-service.json](docs/openapi/customer-service.json)
+- [docs/openapi/order-service.json](docs/openapi/order-service.json)
+- [docs/openapi/payment-service.json](docs/openapi/payment-service.json)
+- [docs/openapi/ai-service.json](docs/openapi/ai-service.json)
+
+Import [docs/postman/Ferfer-Tera.postman_collection.json](docs/postman/Ferfer-Tera.postman_collection.json). Run **Login customer** first so the collection stores `{{jwt}}`. Then run restaurant, customer, order, payment, and assistant requests. Staff and admin folders need the matching login request.

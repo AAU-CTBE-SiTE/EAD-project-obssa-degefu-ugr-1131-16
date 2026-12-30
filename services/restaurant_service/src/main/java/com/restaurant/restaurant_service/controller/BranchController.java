@@ -7,6 +7,9 @@ import com.restaurant.restaurant_service.dto.BranchRequest;
 import com.restaurant.restaurant_service.dto.BranchResponse;
 import com.restaurant.restaurant_service.service.BranchService;
 import com.restaurant.restaurant_service.service.MenuService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +29,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/branches")
+@Tag(name = "Branches", description = "Branch list, details, menus, and staff updates")
 public class BranchController {
 
     private final BranchService branchService;
@@ -37,6 +41,7 @@ public class BranchController {
     }
 
     @GetMapping
+    @Operation(summary = "List branches with optional city and active filters")
     public Page<BranchResponse> listBranches(
             @RequestParam(required = false) String city,
             @RequestParam(required = false) Boolean active,
@@ -46,17 +51,21 @@ public class BranchController {
     }
 
     @GetMapping("/{branchId}")
+    @Operation(summary = "Get one branch")
     public BranchResponse getBranch(@PathVariable Long branchId) {
         return branchService.findById(branchId);
     }
 
     @GetMapping("/{branchId}/menu")
+    @Operation(summary = "Get the menu for one branch")
     public List<BranchMenuItemResponse> getBranchMenu(@PathVariable Long branchId) {
         return menuService.findMenuByBranchId(branchId);
     }
 
     @PostMapping("/{branchId}/menu")
     @ResponseStatus(HttpStatus.CREATED)
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Add a dish to a branch menu")
     public BranchMenuItemResponse addBranchMenuItem(
             @PathVariable Long branchId,
             @Valid @RequestBody BranchMenuItemRequest request
@@ -65,6 +74,8 @@ public class BranchController {
     }
 
     @PutMapping("/{branchId}/menu/{foodItemId}")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Update a branch dish price or availability")
     public BranchMenuItemResponse updateBranchMenuItem(
             @PathVariable Long branchId,
             @PathVariable Long foodItemId,
@@ -75,11 +86,15 @@ public class BranchController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Create a branch")
     public BranchResponse createBranch(@Valid @RequestBody BranchRequest request) {
         return branchService.create(request);
     }
 
     @PutMapping("/{branchId}")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Update branch hours, occupancy, and delivery settings")
     public BranchResponse updateBranch(@PathVariable Long branchId, @Valid @RequestBody BranchRequest request) {
         return branchService.update(branchId, request);
     }

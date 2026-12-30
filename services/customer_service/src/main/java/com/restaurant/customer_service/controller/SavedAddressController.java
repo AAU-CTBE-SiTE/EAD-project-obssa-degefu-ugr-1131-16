@@ -3,6 +3,9 @@ package com.restaurant.customer_service.controller;
 import com.restaurant.customer_service.dto.AddressRequest;
 import com.restaurant.customer_service.dto.AddressResponse;
 import com.restaurant.customer_service.service.SavedAddressService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,6 +24,8 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/customers/me/addresses")
+@Tag(name = "Saved addresses", description = "Customer delivery addresses with map coordinates")
+@SecurityRequirement(name = "bearerAuth")
 public class SavedAddressController {
 
     private final SavedAddressService savedAddressService;
@@ -30,17 +35,20 @@ public class SavedAddressController {
     }
 
     @GetMapping
+    @Operation(summary = "List saved addresses")
     public List<AddressResponse> list(@AuthenticationPrincipal Jwt jwt) {
         return savedAddressService.list(jwt);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Save a delivery address with latitude and longitude")
     public AddressResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AddressRequest request) {
         return savedAddressService.create(jwt, request);
     }
 
     @PutMapping("/{addressId}")
+    @Operation(summary = "Update a saved address")
     public AddressResponse update(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable Long addressId,
@@ -51,6 +59,7 @@ public class SavedAddressController {
 
     @DeleteMapping("/{addressId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete a saved address")
     public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long addressId) {
         savedAddressService.delete(jwt, addressId);
     }

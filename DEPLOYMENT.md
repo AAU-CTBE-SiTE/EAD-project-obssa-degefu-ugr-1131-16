@@ -42,7 +42,16 @@ Compose starts PostgreSQL, Config Server, Eureka, the business services, the gat
 | Frontend | http://localhost:3000 |
 | Gateway | http://localhost:8090 |
 | Swagger UI | http://localhost:8090/swagger-ui.html |
+| OpenAPI JSON | `docs/openapi/*.json` in this repository |
+| Postman collection | `docs/postman/Ferfer-Tera.postman_collection.json` |
 | Jaeger UI | http://localhost:16686 after the observability overlay |
+
+## API docs
+
+1. Open http://localhost:8090/swagger-ui.html.
+2. Choose Auth Service, Restaurant Service, Customer Service, Order Service, Payment Service, or AI Service.
+3. Call `POST /api/v1/auth/login`, copy `token`, then click **Authorize** and paste the JWT.
+4. Import the Postman collection and run **Login customer** before the protected requests.
 
 ## Seeded users
 

@@ -7,6 +7,9 @@ import com.restaurant.auth_service.dto.RegisterRequest;
 import com.restaurant.auth_service.dto.UserResponse;
 import com.restaurant.auth_service.security.AuthCookieService;
 import com.restaurant.auth_service.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -22,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@Tag(name = "Auth", description = "Registration, login, token refresh, logout, and the current user")
 public class AuthController {
 
     private final AuthService authService;
@@ -34,16 +38,19 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a customer account")
     public AuthResponse register(@Valid @RequestBody RegisterRequest request, HttpServletResponse response) {
         return writeAuthCookies(authService.register(request), response);
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Log in and receive a JWT plus HttpOnly cookies")
     public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
         return writeAuthCookies(authService.login(request), response);
     }
 
     @PostMapping("/refresh")
+    @Operation(summary = "Refresh the access token from a cookie or request body")
     public AuthResponse refresh(
             @RequestBody(required = false) RefreshRequest request,
             HttpServletRequest httpRequest,
@@ -58,6 +65,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Revoke the refresh token and clear auth cookies")
     public void logout(
             @RequestBody(required = false) RefreshRequest request,
             HttpServletRequest httpRequest,
@@ -72,6 +80,8 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Return the signed-in user")
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return authService.currentUser(jwt.getSubject());
     }

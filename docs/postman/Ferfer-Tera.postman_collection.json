@@ -1,0 +1,42 @@
+{
+  "info": {
+    "name": "Ferfer Tera Restaurant",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8090" }
+  ],
+  "item": [
+    {
+      "name": "Login customer",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"customer@ferfertera.et\",\n  \"password\": \"Customer123!\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "List branches",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/branches"
+      }
+    },
+    {
+      "name": "Ask the assistant",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Is kitfo spicy at Bole?\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/ai/query"
+      }
+    }
+  ]
+}

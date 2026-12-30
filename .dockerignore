@@ -1,0 +1,9 @@
+.git
+.idea
+**/target
+**/node_modules
+**/.next
+**/.env
+**/.env.local
+docs/screenshots
+*.md

@@ -1,13 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #2a1810;
-  --muted: #6d5648;
-  --clay: #9c3b24;
-  --gold: #b8862d;
-  --cream: #f4eadc;
-  --paper: #fffaf3;
-  --line: #e4d3c0;
+  --ink: #24160f;
+  --muted: #6a5346;
+  --clay: #8f3a24;
+  --gold: #9a7040;
+  --cream: #f3eadc;
+  --paper: #fbf6ee;
+  --line: #ddcbb6;
+  --leaf: #3f5a3a;
 }
 
 @theme inline {
@@ -16,13 +17,23 @@
 }
 
 body {
-  background:
-    radial-gradient(circle at top left, rgba(184, 134, 45, 0.12), transparent 28%),
-    var(--cream);
+  background: var(--cream);
   color: var(--ink);
   font-family: var(--font-sans), sans-serif;
 }
 
 .font-serif {
   font-family: var(--font-serif), serif;
+}
+
+.menu-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.menu-leader {
+  display: none;
 }

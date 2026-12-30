@@ -6,14 +6,10 @@ export function StatusMessage({
   children: React.ReactNode;
 }) {
   const styles = {
-    loading: "border-[var(--line)] bg-[var(--paper)] text-[var(--muted)]",
-    empty: "border-[var(--line)] bg-[var(--paper)] text-[var(--muted)]",
-    error: "border-[var(--clay)] bg-[#f8e8e2] text-[var(--clay)]",
+    loading: "text-[var(--muted)]",
+    empty: "text-[var(--muted)]",
+    error: "text-[var(--clay)]",
   };
 
-  return (
-    <div className={`rounded-2xl border px-4 py-5 text-sm ${styles[kind]}`}>
-      {children}
-    </div>
-  );
+  return <p className={`border-l-2 border-[var(--line)] py-1 pl-4 text-sm ${styles[kind]}`}>{children}</p>;
 }

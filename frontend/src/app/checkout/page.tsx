@@ -1,12 +1,43 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useReducer } from "react";
 import { useRouter } from "next/navigation";
+import { PageHeader } from "@/components/PageHeader";
 import { RequireAuth } from "@/components/RequireAuth";
 import { StatusMessage } from "@/components/StatusMessage";
+import { useResource } from "@/hooks/useResource";
 import { apiRequest, ApiError, formatEtb, newIdempotencyKey } from "@/lib/api";
-import { cartTotal, readCart, writeCart } from "@/lib/cart";
-import { CartState, Order, SavedAddress } from "@/lib/types";
+import { Order, SavedAddress } from "@/lib/types";
+import { useCartStore } from "@/store/cartStore";
+
+type CheckoutState = {
+  fulfillmentType: "PICKUP" | "DELIVERY";
+  savedAddressId: number | "";
+  submitting: boolean;
+  error: string | null;
+};
+
+type CheckoutAction =
+  | { type: "fulfillment"; value: "PICKUP" | "DELIVERY" }
+  | { type: "address"; value: number | "" }
+  | { type: "submit" }
+  | { type: "fail"; error: string }
+  | { type: "done" };
+
+function checkoutReducer(state: CheckoutState, action: CheckoutAction): CheckoutState {
+  switch (action.type) {
+    case "fulfillment":
+      return { ...state, fulfillmentType: action.value };
+    case "address":
+      return { ...state, savedAddressId: action.value };
+    case "submit":
+      return { ...state, submitting: true, error: null };
+    case "fail":
+      return { ...state, submitting: false, error: action.error };
+    case "done":
+      return { ...state, submitting: false };
+  }
+}
 
 export default function CheckoutPage() {
   return (
@@ -18,94 +49,89 @@ export default function CheckoutPage() {
 
 function CheckoutForm() {
   const router = useRouter();
-  const [cart, setCart] = useState<CartState | null>(null);
-  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
-  const [fulfillmentType, setFulfillmentType] = useState<"PICKUP" | "DELIVERY">("PICKUP");
-  const [savedAddressId, setSavedAddressId] = useState<number | "">("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    setCart(readCart());
-    apiRequest<SavedAddress[]>("/api/v1/customers/me/addresses")
-      .then(setAddresses)
-      .catch(() => setAddresses([]));
-  }, []);
+  const cart = useCartStore();
+  const addresses = useResource(() => apiRequest<SavedAddress[]>("/api/v1/customers/me/addresses"), []);
+  const [state, dispatch] = useReducer(checkoutReducer, {
+    fulfillmentType: "PICKUP",
+    savedAddressId: "",
+    submitting: false,
+    error: null,
+  });
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!cart) {
-      return;
-    }
-    setLoading(true);
-    setError(null);
+    dispatch({ type: "submit" });
     try {
       const order = await apiRequest<Order>("/api/v1/orders", {
         method: "POST",
         idempotencyKey: newIdempotencyKey(),
         body: JSON.stringify({
           branchId: cart.branchId,
-          fulfillmentType,
-          savedAddressId: fulfillmentType === "DELIVERY" && savedAddressId !== "" ? savedAddressId : null,
+          fulfillmentType: state.fulfillmentType,
+          savedAddressId: state.fulfillmentType === "DELIVERY" && state.savedAddressId !== "" ? state.savedAddressId : null,
           items: cart.items.map((item) => ({ foodItemId: item.foodItemId, quantity: item.quantity })),
         }),
       });
-      writeCart(null);
-      router.push(`/orders?placed=${order.id}`);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not place the order.");
-    } finally {
-      setLoading(false);
+      dispatch({ type: "done" });
+      router.push(`/orders/${order.id}`);
+      cart.clear();
+    } catch (error) {
+      dispatch({
+        type: "fail",
+        error: error instanceof ApiError ? error.message : "Could not place the order.",
+      });
     }
   };
 
-  if (!cart) {
+  if (!cart.hydrated) {
+    return <StatusMessage kind="loading">Loading cart...</StatusMessage>;
+  }
+
+  if (cart.items.length === 0) {
     return <StatusMessage kind="empty">Your cart is empty. Add items from a branch menu first.</StatusMessage>;
   }
 
   return (
-    <form className="max-w-xl space-y-4" onSubmit={onSubmit}>
-      <h1 className="font-serif text-4xl">Checkout</h1>
-      <p className="text-sm text-[var(--muted)]">{cart.branchName}</p>
-      <ul className="rounded-[1.5rem] border border-[var(--line)] bg-[var(--paper)] p-5 text-sm">
+    <form className="max-w-xl space-y-6" onSubmit={onSubmit}>
+      <PageHeader eyebrow={cart.branchName} title="Checkout" description="The kitchen starts after payment is received." />
+      <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)] text-sm">
         {cart.items.map((item) => (
-          <li key={item.foodItemId} className="flex justify-between py-1">
+          <li key={item.foodItemId} className="flex justify-between py-3">
             <span>
               {item.quantity} × {item.name}
             </span>
             <span>{formatEtb(item.price * item.quantity)}</span>
           </li>
         ))}
-        <li className="mt-3 flex justify-between border-t border-[var(--line)] pt-3 font-medium">
-          <span>Subtotal</span>
-          <span>{formatEtb(cartTotal(cart))}</span>
-        </li>
       </ul>
+      <p>Subtotal {formatEtb(cart.subtotal())}</p>
       <label className="block text-sm">
         Fulfillment
         <select
-          className="mt-1 w-full rounded-xl border border-[var(--line)] bg-white px-3 py-2"
-          value={fulfillmentType}
-          onChange={(event) => setFulfillmentType(event.target.value as "PICKUP" | "DELIVERY")}
+          className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2"
+          value={state.fulfillmentType}
+          onChange={(event) => dispatch({ type: "fulfillment", value: event.target.value as "PICKUP" | "DELIVERY" })}
         >
           <option value="PICKUP">Pickup</option>
           <option value="DELIVERY">Delivery</option>
         </select>
       </label>
-      {fulfillmentType === "DELIVERY" ? (
-        addresses.length === 0 ? (
+      {state.fulfillmentType === "DELIVERY" ? (
+        addresses.status === "loading" ? (
+          <StatusMessage kind="loading">Loading saved addresses...</StatusMessage>
+        ) : (addresses.data ?? []).length === 0 ? (
           <StatusMessage kind="empty">Save a delivery address on the account page before ordering delivery.</StatusMessage>
         ) : (
           <label className="block text-sm">
             Saved address
             <select
-              className="mt-1 w-full rounded-xl border border-[var(--line)] bg-white px-3 py-2"
-              value={savedAddressId}
-              onChange={(event) => setSavedAddressId(Number(event.target.value))}
+              className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2"
+              value={state.savedAddressId}
+              onChange={(event) => dispatch({ type: "address", value: Number(event.target.value) })}
               required
             >
               <option value="">Choose an address</option>
-              {addresses.map((address) => (
+              {(addresses.data ?? []).map((address) => (
                 <option key={address.id} value={address.id}>
                   {address.label}: {address.streetAddress}
                 </option>
@@ -114,13 +140,13 @@ function CheckoutForm() {
           </label>
         )
       ) : null}
-      {error ? <StatusMessage kind="error">{error}</StatusMessage> : null}
+      {state.error ? <StatusMessage kind="error">{state.error}</StatusMessage> : null}
       <button
         type="submit"
-        disabled={loading || (fulfillmentType === "DELIVERY" && addresses.length === 0)}
-        className="rounded-full bg-[var(--clay)] px-5 py-2 text-white disabled:opacity-60"
+        disabled={state.submitting || (state.fulfillmentType === "DELIVERY" && (addresses.data ?? []).length === 0)}
+        className="bg-[var(--ink)] px-5 py-2 text-sm text-[var(--paper)] disabled:opacity-60"
       >
-        {loading ? "Placing order..." : "Place order"}
+        {state.submitting ? "Placing order..." : "Place order"}
       </button>
     </form>
   );

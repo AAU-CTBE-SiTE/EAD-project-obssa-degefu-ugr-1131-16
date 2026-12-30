@@ -1,57 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { PageHeader } from "@/components/PageHeader";
 import { StatusMessage } from "@/components/StatusMessage";
-import { apiRequest, ApiError } from "@/lib/api";
+import { useResource } from "@/hooks/useResource";
+import { apiRequest } from "@/lib/api";
+import { occupancyLabel } from "@/lib/labels";
 import { Branch, PageResponse } from "@/lib/types";
 
 export default function BranchesPage() {
-  const [branches, setBranches] = useState<Branch[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    apiRequest<PageResponse<Branch>>("/api/v1/branches?size=20")
-      .then((page) => setBranches(page.content))
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load branches."))
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) {
-    return <StatusMessage kind="loading">Loading branches...</StatusMessage>;
-  }
-  if (error) {
-    return <StatusMessage kind="error">{error}</StatusMessage>;
-  }
-  if (branches.length === 0) {
-    return <StatusMessage kind="empty">No branches are available yet.</StatusMessage>;
-  }
+  const branches = useResource(
+    () => apiRequest<PageResponse<Branch>>("/api/v1/branches?size=20"),
+    []
+  );
 
   return (
     <section>
-      <h1 className="font-serif text-4xl">Branches</h1>
-      <p className="mt-2 text-sm text-[var(--muted)]">Open a branch to see its live menu.</p>
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        {branches.map((branch) => (
-          <Link
-            key={branch.branchId}
-            href={`/branches/${branch.branchId}`}
-            className="rounded-[1.5rem] border border-[var(--line)] bg-[var(--paper)] p-5"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="font-serif text-2xl">{branch.branchName}</h2>
-              <span className="text-xs uppercase tracking-wide text-[var(--gold)]">
-                {branch.active ? branch.occupancyLevel : "Paused"}
-              </span>
-            </div>
-            <p className="mt-2 text-sm text-[var(--muted)]">{branch.address}</p>
-            <p className="mt-3 text-sm">
-              {branch.openTime.slice(0, 5)} – {branch.closeTime.slice(0, 5)}
-            </p>
-          </Link>
-        ))}
-      </div>
+      <PageHeader
+        eyebrow="Kitchens"
+        title="Branches"
+        description="Each kitchen keeps its own hours, occupancy, and menu. Gerji is listed even while paused."
+      />
+      {branches.status === "loading" ? <StatusMessage kind="loading">Loading branches...</StatusMessage> : null}
+      {branches.status === "error" ? <StatusMessage kind="error">{branches.error}</StatusMessage> : null}
+      {branches.status === "ready" && branches.data?.content.length === 0 ? (
+        <StatusMessage kind="empty">No branches are available yet.</StatusMessage>
+      ) : null}
+      {branches.data ? (
+        <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
+          {branches.data.content.map((branch) => (
+            <li key={branch.branchId}>
+              <Link href={`/branches/${branch.branchId}`} className="grid gap-2 py-5 md:grid-cols-[1.2fr_1fr_auto] md:items-baseline">
+                <span className="font-serif text-2xl">{branch.branchName}</span>
+                <span className="text-sm text-[var(--muted)]">{branch.address}</span>
+                <span className="text-sm">
+                  {branch.openTime.slice(0, 5)}–{branch.closeTime.slice(0, 5)} · {occupancyLabel(branch.occupancyLevel, branch.active)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

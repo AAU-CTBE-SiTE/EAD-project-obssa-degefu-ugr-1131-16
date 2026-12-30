@@ -1,10 +1,45 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useReducer } from "react";
+import { PageHeader } from "@/components/PageHeader";
 import { RequireAuth } from "@/components/RequireAuth";
 import { StatusMessage } from "@/components/StatusMessage";
+import { useResource } from "@/hooks/useResource";
 import { apiRequest, ApiError } from "@/lib/api";
 import { Profile, SavedAddress } from "@/lib/types";
+
+type AccountState = {
+  fullName: string;
+  phone: string;
+  label: string;
+  streetAddress: string;
+  subCity: string;
+  error: string | null;
+  notice: string | null;
+};
+
+type AccountAction =
+  | { type: "hydrate"; profile: Profile }
+  | { type: "field"; field: keyof Omit<AccountState, "error" | "notice">; value: string }
+  | { type: "fail"; error: string }
+  | { type: "notice"; notice: string };
+
+function accountReducer(state: AccountState, action: AccountAction): AccountState {
+  switch (action.type) {
+    case "hydrate":
+      return {
+        ...state,
+        fullName: action.profile.fullName ?? "",
+        phone: action.profile.phone ?? "",
+      };
+    case "field":
+      return { ...state, [action.field]: action.value };
+    case "fail":
+      return { ...state, error: action.error, notice: null };
+    case "notice":
+      return { ...state, notice: action.notice, error: null };
+  }
+}
 
 export default function AccountPage() {
   return (
@@ -15,115 +50,114 @@ export default function AccountPage() {
 }
 
 function AccountForm() {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [label, setLabel] = useState("Home");
-  const [streetAddress, setStreetAddress] = useState("");
-  const [subCity, setSubCity] = useState("Bole");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const load = () => {
-    Promise.all([
+  const account = useResource(async () => {
+    const [profile, addresses] = await Promise.all([
       apiRequest<Profile>("/api/v1/customers/me"),
       apiRequest<SavedAddress[]>("/api/v1/customers/me/addresses"),
-    ])
-      .then(([profileResponse, addressResponse]) => {
-        setProfile(profileResponse);
-        setFullName(profileResponse.fullName ?? "");
-        setPhone(profileResponse.phone ?? "");
-        setAddresses(addressResponse);
-      })
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load the account."))
-      .finally(() => setLoading(false));
-  };
+    ]);
+    return { profile, addresses };
+  }, []);
+  const [state, dispatch] = useReducer(accountReducer, {
+    fullName: "",
+    phone: "",
+    label: "Home",
+    streetAddress: "",
+    subCity: "Bole",
+    error: null,
+    notice: null,
+  });
 
   useEffect(() => {
-    load();
-  }, []);
+    if (account.data?.profile) {
+      dispatch({ type: "hydrate", profile: account.data.profile });
+    }
+  }, [account.data]);
 
   const saveProfile = async (event: FormEvent) => {
     event.preventDefault();
-    setError(null);
     try {
-      const updated = await apiRequest<Profile>("/api/v1/customers/me", {
+      await apiRequest<Profile>("/api/v1/customers/me", {
         method: "PUT",
-        body: JSON.stringify({ fullName, phone }),
+        body: JSON.stringify({ fullName: state.fullName, phone: state.phone }),
       });
-      setProfile(updated);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not save the profile.");
+      dispatch({ type: "notice", notice: "Profile saved." });
+      await account.reload();
+    } catch (error) {
+      dispatch({ type: "fail", error: error instanceof ApiError ? error.message : "Could not save the profile." });
     }
   };
 
   const saveAddress = async (event: FormEvent) => {
     event.preventDefault();
-    setError(null);
     try {
       await apiRequest<SavedAddress>("/api/v1/customers/me/addresses", {
         method: "POST",
         body: JSON.stringify({
-          label,
-          streetAddress,
-          subCity,
+          label: state.label,
+          streetAddress: state.streetAddress,
+          subCity: state.subCity,
           latitude: 8.9942,
           longitude: 38.7865,
-          defaultAddress: addresses.length === 0,
+          defaultAddress: (account.data?.addresses.length ?? 0) === 0,
         }),
       });
-      setStreetAddress("");
-      load();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not save the address.");
+      dispatch({ type: "field", field: "streetAddress", value: "" });
+      dispatch({ type: "notice", notice: "Address saved." });
+      await account.reload();
+    } catch (error) {
+      dispatch({ type: "fail", error: error instanceof ApiError ? error.message : "Could not save the address." });
     }
   };
 
-  if (loading) {
+  if (account.status === "loading") {
     return <StatusMessage kind="loading">Loading account...</StatusMessage>;
+  }
+  if (account.status === "error") {
+    return <StatusMessage kind="error">{account.error}</StatusMessage>;
   }
 
   return (
-    <section className="grid gap-6 lg:grid-cols-2">
-      <form className="space-y-3 rounded-[1.5rem] border border-[var(--line)] bg-[var(--paper)] p-5" onSubmit={saveProfile}>
-        <h1 className="font-serif text-3xl">Profile</h1>
+    <section className="grid gap-12 lg:grid-cols-2">
+      <form className="space-y-4" onSubmit={saveProfile}>
+        <PageHeader title="Account" description="Name and phone are used for pickup and delivery." />
         <label className="block text-sm">
           Full name
-          <input className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2" value={fullName} onChange={(event) => setFullName(event.target.value)} required />
+          <input className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2" value={state.fullName} onChange={(event) => dispatch({ type: "field", field: "fullName", value: event.target.value })} required />
         </label>
         <label className="block text-sm">
           Phone
-          <input className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-2" value={phone} onChange={(event) => setPhone(event.target.value)} required />
+          <input className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2" value={state.phone} onChange={(event) => dispatch({ type: "field", field: "phone", value: event.target.value })} required />
         </label>
-        <button type="submit" className="rounded-full bg-[var(--clay)] px-4 py-2 text-white">
+        <button type="submit" className="bg-[var(--ink)] px-4 py-2 text-sm text-[var(--paper)]">
           Save profile
         </button>
-        {profile?.fullName ? <p className="text-sm text-[var(--muted)]">Saved as {profile.fullName}</p> : null}
       </form>
-      <div className="space-y-4">
-        <form className="space-y-3 rounded-[1.5rem] border border-[var(--line)] bg-[var(--paper)] p-5" onSubmit={saveAddress}>
-          <h2 className="font-serif text-3xl">Saved addresses</h2>
-          <input className="w-full rounded-xl border border-[var(--line)] px-3 py-2" value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Label" required />
-          <input className="w-full rounded-xl border border-[var(--line)] px-3 py-2" value={streetAddress} onChange={(event) => setStreetAddress(event.target.value)} placeholder="Street address" required />
-          <input className="w-full rounded-xl border border-[var(--line)] px-3 py-2" value={subCity} onChange={(event) => setSubCity(event.target.value)} placeholder="Sub-city" required />
-          <button type="submit" className="rounded-full bg-[var(--clay)] px-4 py-2 text-white">
+      <div>
+        <h2 className="font-serif text-2xl">Saved addresses</h2>
+        <form className="mt-4 space-y-3" onSubmit={saveAddress}>
+          <input className="w-full border-b border-[var(--line)] bg-transparent py-2" value={state.label} onChange={(event) => dispatch({ type: "field", field: "label", value: event.target.value })} placeholder="Label" required />
+          <input className="w-full border-b border-[var(--line)] bg-transparent py-2" value={state.streetAddress} onChange={(event) => dispatch({ type: "field", field: "streetAddress", value: event.target.value })} placeholder="Street address" required />
+          <input className="w-full border-b border-[var(--line)] bg-transparent py-2" value={state.subCity} onChange={(event) => dispatch({ type: "field", field: "subCity", value: event.target.value })} placeholder="Sub-city" required />
+          <button type="submit" className="text-sm text-[var(--clay)]">
             Add address
           </button>
         </form>
-        {addresses.length === 0 ? (
-          <StatusMessage kind="empty">No saved addresses yet.</StatusMessage>
+        {(account.data?.addresses.length ?? 0) === 0 ? (
+          <div className="mt-4">
+            <StatusMessage kind="empty">No saved addresses yet.</StatusMessage>
+          </div>
         ) : (
-          <ul className="space-y-2">
-            {addresses.map((address) => (
-              <li key={address.id} className="rounded-xl border border-[var(--line)] bg-[var(--paper)] px-4 py-3 text-sm">
+          <ul className="mt-4 divide-y divide-[var(--line)] border-y border-[var(--line)] text-sm">
+            {account.data?.addresses.map((address) => (
+              <li key={address.id} className="py-3">
                 {address.label}: {address.streetAddress}, {address.subCity}
               </li>
             ))}
           </ul>
         )}
       </div>
-      {error ? <StatusMessage kind="error">{error}</StatusMessage> : null}
+      {state.error ? <StatusMessage kind="error">{state.error}</StatusMessage> : null}
+      {state.notice ? <StatusMessage kind="empty">{state.notice}</StatusMessage> : null}
     </section>
   );
 }

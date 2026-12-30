@@ -1,0 +1,70 @@
+"use client";
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { CartItem, CartState } from "@/lib/types";
+
+interface CartStore extends CartState {
+  hydrated: boolean;
+  markHydrated: () => void;
+  addItem: (branchId: number, branchName: string, item: Omit<CartItem, "quantity">) => void;
+  setQuantity: (foodItemId: number, quantity: number) => void;
+  removeItem: (foodItemId: number) => void;
+  clear: () => void;
+  itemCount: () => number;
+  subtotal: () => number;
+}
+
+const emptyCart: CartState = {
+  branchId: 0,
+  branchName: "",
+  items: [],
+};
+
+export const useCartStore = create<CartStore>()(
+  persist(
+    (set, get) => ({
+      ...emptyCart,
+      hydrated: false,
+      markHydrated: () => set({ hydrated: true }),
+      addItem: (branchId, branchName, item) => {
+        const current = get();
+        const sameBranch = current.branchId === branchId && current.items.length > 0;
+        const items = sameBranch ? [...current.items] : [];
+        const existing = items.find((entry) => entry.foodItemId === item.foodItemId);
+        if (existing) {
+          existing.quantity += 1;
+        } else {
+          items.push({ ...item, quantity: 1 });
+        }
+        set({ branchId, branchName, items });
+      },
+      setQuantity: (foodItemId, quantity) => {
+        if (quantity <= 0) {
+          get().removeItem(foodItemId);
+          return;
+        }
+        set({
+          items: get().items.map((item) =>
+            item.foodItemId === foodItemId ? { ...item, quantity } : item
+          ),
+        });
+      },
+      removeItem: (foodItemId) => {
+        const items = get().items.filter((item) => item.foodItemId !== foodItemId);
+        if (items.length === 0) {
+          set(emptyCart);
+          return;
+        }
+        set({ items });
+      },
+      clear: () => set(emptyCart),
+      itemCount: () => get().items.reduce((sum, item) => sum + item.quantity, 0),
+      subtotal: () => get().items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    }),
+    {
+      name: "ferfer-tera-cart",
+      skipHydration: true,
+    }
+  )
+);

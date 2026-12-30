@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { apiRequest } from "@/lib/api";
+import { Profile } from "@/lib/types";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
 
@@ -12,23 +15,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const itemCount = useCartStore((state) => state.items.reduce((sum, item) => sum + item.quantity, 0));
   const pathname = usePathname();
   const router = useRouter();
+  const [profileName, setProfileName] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user?.role !== "CUSTOMER") {
+      setProfileName(null);
+      return;
+    }
+    let cancelled = false;
+    apiRequest<Profile>("/api/v1/customers/me")
+      .then((profile) => {
+        if (!cancelled) {
+          setProfileName(profile.fullName);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setProfileName(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const links = [
     { href: "/branches", label: "Branches", show: true },
-    { href: "/cart", label: itemCount ? `Cart (${itemCount})` : "Cart", show: !user || user.role === "CUSTOMER" },
+    {
+      href: "/order",
+      label: itemCount ? `Your order (${itemCount})` : "Your order",
+      show: !user || user.role === "CUSTOMER",
+    },
     { href: "/orders", label: "Orders", show: user?.role === "CUSTOMER" },
     { href: "/payments", label: "Payments", show: user?.role === "CUSTOMER" },
-    { href: "/account", label: "Account", show: user?.role === "CUSTOMER" },
     { href: "/staff", label: "Kitchen", show: user?.role === "STAFF" || user?.role === "ADMIN" },
     { href: "/assistant", label: "Assistant", show: Boolean(user) && user?.role !== "DRIVER" },
   ];
 
+  const profileHref = user?.role === "CUSTOMER" ? "/account" : user?.role === "DRIVER" ? "/driver" : "/staff";
+  const profileLabel = profileName || user?.email.split("@")[0] || "Profile";
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-[var(--line)]">
-        <div className="mx-auto flex max-w-5xl items-end justify-between gap-6 px-5 py-5">
-          <Link href="/" className="block">
-            <span className="font-serif text-3xl leading-none">Ferfer Tera</span>
+        <div className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-5 py-5">
+          <Link href="/" className="block shrink-0">
+            <span className="font-serif text-3xl leading-none whitespace-nowrap">Ferfer Tera</span>
             <span className="mt-1 block text-[11px] uppercase tracking-[0.2em] text-[var(--gold)]">
               Addis Ababa
             </span>
@@ -48,16 +80,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {status === "checking" ? (
               <span className="text-[var(--muted)]">Session</span>
             ) : status === "signedIn" && user ? (
-              <button
-                type="button"
-                className="text-[var(--ink)]"
-                onClick={async () => {
-                  await logout();
-                  router.push("/login");
-                }}
-              >
-                Log out
-              </button>
+              <>
+                <Link
+                  href={profileHref}
+                  className={pathname === profileHref ? "text-[var(--clay)]" : "text-[var(--ink)]"}
+                >
+                  {profileLabel}
+                </Link>
+                <button
+                  type="button"
+                  className="text-[var(--muted)]"
+                  onClick={async () => {
+                    await logout();
+                    router.push("/login");
+                  }}
+                >
+                  Log out
+                </button>
+              </>
             ) : (
               <Link href="/login" className="text-[var(--ink)]">
                 Sign in
@@ -66,9 +106,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-5 py-10">{children}</main>
+      <main className="mx-auto max-w-6xl px-5 py-10">{children}</main>
       <footer className="border-t border-[var(--line)]">
-        <div className="mx-auto flex max-w-5xl justify-between px-5 py-6 text-xs text-[var(--muted)]">
+        <div className="mx-auto flex max-w-6xl justify-between px-5 py-6 text-xs text-[var(--muted)]">
           <span>Ferfer Tera Restaurant</span>
           <span>Pickup and delivery across Addis Ababa</span>
         </div>

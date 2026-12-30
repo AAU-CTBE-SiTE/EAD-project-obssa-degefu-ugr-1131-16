@@ -84,11 +84,11 @@ function CheckoutForm() {
   };
 
   if (!cart.hydrated) {
-    return <StatusMessage kind="loading">Loading cart...</StatusMessage>;
+    return <StatusMessage kind="loading">Loading your order...</StatusMessage>;
   }
 
   if (cart.items.length === 0) {
-    return <StatusMessage kind="empty">Your cart is empty. Add items from a branch menu first.</StatusMessage>;
+    return <StatusMessage kind="empty">Your order is empty. Add dishes from a branch menu first.</StatusMessage>;
   }
 
   return (

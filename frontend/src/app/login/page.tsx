@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useReducer } from "react";
+import { FormEvent, useEffect, useReducer } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusMessage } from "@/components/StatusMessage";
@@ -41,6 +41,8 @@ export default function LoginPage() {
   const router = useRouter();
   const login = useAuthStore((state) => state.login);
   const register = useAuthStore((state) => state.register);
+  const user = useAuthStore((state) => state.user);
+  const status = useAuthStore((state) => state.status);
   const [state, dispatch] = useReducer(loginReducer, {
     mode: "login",
     email: "",
@@ -48,6 +50,12 @@ export default function LoginPage() {
     submitting: false,
     error: null,
   });
+
+  useEffect(() => {
+    if (status === "signedIn" && user) {
+      router.replace(homeForRole(user.role));
+    }
+  }, [status, user, router]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();

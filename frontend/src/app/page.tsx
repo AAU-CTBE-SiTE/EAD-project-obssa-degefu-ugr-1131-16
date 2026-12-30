@@ -7,8 +7,11 @@ import { useResource } from "@/hooks/useResource";
 import { apiRequest } from "@/lib/api";
 import { occupancyLabel } from "@/lib/labels";
 import { Branch, PageResponse } from "@/lib/types";
+import { useAuthStore } from "@/store/authStore";
 
 export default function HomePage() {
+  const user = useAuthStore((state) => state.user);
+  const status = useAuthStore((state) => state.status);
   const branches = useResource(
     () => apiRequest<PageResponse<Branch>>("/api/v1/branches?size=20"),
     []
@@ -23,12 +26,19 @@ export default function HomePage() {
           description="Order from the branch nearest you. The menu, hours, and kitchen status come from the live restaurant service."
         />
         <div className="flex flex-wrap gap-4 text-sm">
-          <Link href="/branches" className="border-b border-[var(--clay)] pb-1 text-[var(--clay)]">
-            Choose a branch
+          <Link href="/branches" className="order-button">
+            {user?.role === "CUSTOMER" ? "Order from a branch" : "Choose a branch"}
           </Link>
-          <Link href="/login" className="border-b border-[var(--line)] pb-1">
-            Sign in to order
-          </Link>
+          {status === "guest" ? (
+            <Link href="/login" className="border-b border-[var(--line)] pb-1">
+              Sign in to order
+            </Link>
+          ) : null}
+          {user?.role === "CUSTOMER" ? (
+            <Link href="/order" className="border-b border-[var(--line)] pb-1">
+              Your order
+            </Link>
+          ) : null}
         </div>
       </section>
 
@@ -53,8 +63,8 @@ export default function HomePage() {
                     <span className="font-serif text-xl">{branch.branchName.replace("Ferfer Tera ", "")}</span>
                     <span className="mt-1 block text-sm text-[var(--muted)]">{branch.address}</span>
                   </span>
-                  <span className="text-sm text-[var(--muted)]">
-                    {occupancyLabel(branch.occupancyLevel, branch.active)}
+                  <span className="text-sm text-[var(--clay)]">
+                    {branch.active ? "View menu" : occupancyLabel(branch.occupancyLevel, branch.active)}
                   </span>
                 </Link>
               </li>

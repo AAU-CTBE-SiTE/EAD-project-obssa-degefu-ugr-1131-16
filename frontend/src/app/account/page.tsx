@@ -119,7 +119,7 @@ function AccountForm() {
   return (
     <section className="grid gap-12 lg:grid-cols-2">
       <form className="space-y-4" onSubmit={saveProfile}>
-        <PageHeader title="Account" description="Name and phone are used for pickup and delivery." />
+        <PageHeader title="Profile" description="Name and phone are used for pickup and delivery." />
         <label className="block text-sm">
           Full name
           <input className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2" value={state.fullName} onChange={(event) => dispatch({ type: "field", field: "fullName", value: event.target.value })} required />

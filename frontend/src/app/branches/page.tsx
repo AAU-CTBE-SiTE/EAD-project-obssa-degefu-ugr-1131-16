@@ -35,6 +35,7 @@ export default function BranchesPage() {
                 <span className="text-sm text-[var(--muted)]">{branch.address}</span>
                 <span className="text-sm">
                   {branch.openTime.slice(0, 5)}–{branch.closeTime.slice(0, 5)} · {occupancyLabel(branch.occupancyLevel, branch.active)}
+                  <span className="mt-1 block text-[var(--clay)]">{branch.active ? "View menu and order" : "Paused"}</span>
                 </span>
               </Link>
             </li>

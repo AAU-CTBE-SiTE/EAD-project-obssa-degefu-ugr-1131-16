@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #2a1810;
+  --muted: #6d5648;
+  --clay: #9c3b24;
+  --gold: #b8862d;
+  --cream: #f4eadc;
+  --paper: #fffaf3;
+  --line: #e4d3c0;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+}
+
+body {
+  background:
+    radial-gradient(circle at top left, rgba(184, 134, 45, 0.12), transparent 28%),
+    var(--cream);
+  color: var(--ink);
+  font-family: var(--font-sans), sans-serif;
+}
+
+.font-serif {
+  font-family: var(--font-serif), serif;
+}

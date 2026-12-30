@@ -7,8 +7,28 @@ spring:
   config:
     import: "optional:configserver:http://localhost:8888"
 
+  http:
+    clients:
+      connect-timeout: 10s
+      read-timeout: 5m
+
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        model: ${OLLAMA_CHAT_MODEL:llama3.2:3b}
+        temperature: 0.2
+        num-ctx: 4096
+        num-predict: 256
+
 jwt:
   secret: ${JWT_SECRET:ferfer-tera-local-dev-jwt-secret-key}
+
+services:
+  restaurant:
+    base-url: ${RESTAURANT_SERVICE_URL:http://localhost:8081}
+  order:
+    base-url: ${ORDER_SERVICE_URL:http://localhost:8084}
 
 eureka:
   instance:

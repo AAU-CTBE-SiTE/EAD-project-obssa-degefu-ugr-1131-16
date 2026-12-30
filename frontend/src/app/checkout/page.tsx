@@ -108,7 +108,7 @@ function CheckoutForm() {
       <label className="block text-sm">
         Fulfillment
         <select
-          className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2"
+          className="field mt-2"
           value={state.fulfillmentType}
           onChange={(event) => dispatch({ type: "fulfillment", value: event.target.value as "PICKUP" | "DELIVERY" })}
         >
@@ -125,7 +125,7 @@ function CheckoutForm() {
           <label className="block text-sm">
             Saved address
             <select
-              className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2"
+              className="field mt-2"
               value={state.savedAddressId}
               onChange={(event) => dispatch({ type: "address", value: Number(event.target.value) })}
               required

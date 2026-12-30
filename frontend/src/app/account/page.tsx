@@ -109,7 +109,7 @@ function AccountForm() {
     }
   };
 
-  if (account.status === "loading") {
+  if (account.status === "loading" && !account.data) {
     return <StatusMessage kind="loading">Loading account...</StatusMessage>;
   }
   if (account.status === "error") {
@@ -122,11 +122,11 @@ function AccountForm() {
         <PageHeader title="Profile" description="Name and phone are used for pickup and delivery." />
         <label className="block text-sm">
           Full name
-          <input className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2" value={state.fullName} onChange={(event) => dispatch({ type: "field", field: "fullName", value: event.target.value })} required />
+          <input className="field mt-2" value={state.fullName} onChange={(event) => dispatch({ type: "field", field: "fullName", value: event.target.value })} required />
         </label>
         <label className="block text-sm">
           Phone
-          <input className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2" value={state.phone} onChange={(event) => dispatch({ type: "field", field: "phone", value: event.target.value })} required />
+          <input className="field mt-2" value={state.phone} onChange={(event) => dispatch({ type: "field", field: "phone", value: event.target.value })} required />
         </label>
         <button type="submit" className="bg-[var(--ink)] px-4 py-2 text-sm text-[var(--paper)]">
           Save profile
@@ -135,9 +135,9 @@ function AccountForm() {
       <div>
         <h2 className="font-serif text-2xl">Saved addresses</h2>
         <form className="mt-4 space-y-3" onSubmit={saveAddress}>
-          <input className="w-full border-b border-[var(--line)] bg-transparent py-2" value={state.label} onChange={(event) => dispatch({ type: "field", field: "label", value: event.target.value })} placeholder="Label" required />
-          <input className="w-full border-b border-[var(--line)] bg-transparent py-2" value={state.streetAddress} onChange={(event) => dispatch({ type: "field", field: "streetAddress", value: event.target.value })} placeholder="Street address" required />
-          <input className="w-full border-b border-[var(--line)] bg-transparent py-2" value={state.subCity} onChange={(event) => dispatch({ type: "field", field: "subCity", value: event.target.value })} placeholder="Sub-city" required />
+          <input className="field" value={state.label} onChange={(event) => dispatch({ type: "field", field: "label", value: event.target.value })} placeholder="Label" required />
+          <input className="field" value={state.streetAddress} onChange={(event) => dispatch({ type: "field", field: "streetAddress", value: event.target.value })} placeholder="Street address" required />
+          <input className="field" value={state.subCity} onChange={(event) => dispatch({ type: "field", field: "subCity", value: event.target.value })} placeholder="Sub-city" required />
           <button type="submit" className="text-sm text-[var(--clay)]">
             Add address
           </button>

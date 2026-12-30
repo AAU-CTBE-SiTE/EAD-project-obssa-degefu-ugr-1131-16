@@ -31,7 +31,7 @@ function PaymentsList() {
       {payments.data ? (
         <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
           {payments.data.content.map((payment) => (
-            <li key={payment.id} className="flex items-baseline justify-between gap-4 py-4">
+            <li key={payment.id} className="flex flex-wrap items-baseline justify-between gap-4 py-4">
               <span>
                 <Link href={`/orders/${payment.orderId}`} className="font-serif text-xl">
                   Order {payment.orderId}

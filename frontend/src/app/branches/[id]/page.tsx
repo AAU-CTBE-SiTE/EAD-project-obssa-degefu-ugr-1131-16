@@ -61,7 +61,7 @@ export default function BranchMenuPage() {
     }, {});
   }, [visible]);
 
-  if (page.status === "loading") {
+  if (page.status === "loading" && !page.data) {
     return <StatusMessage kind="loading">Loading menu...</StatusMessage>;
   }
   if (page.status === "error") {
@@ -130,7 +130,7 @@ export default function BranchMenuPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search dishes"
-            className="min-w-56 flex-1 border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-sm outline-none"
+            className="field min-w-56 flex-1 text-sm"
           />
           <button
             type="button"

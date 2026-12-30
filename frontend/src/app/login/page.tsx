@@ -86,7 +86,7 @@ export default function LoginPage() {
         <label className="block text-sm">
           Email
           <input
-            className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2 outline-none"
+            className="field mt-2"
             type="email"
             value={state.email}
             onChange={(event) => dispatch({ type: "field", field: "email", value: event.target.value })}
@@ -96,7 +96,7 @@ export default function LoginPage() {
         <label className="block text-sm">
           Password
           <input
-            className="mt-2 w-full border-b border-[var(--line)] bg-transparent py-2 outline-none"
+            className="field mt-2"
             type="password"
             value={state.password}
             onChange={(event) => dispatch({ type: "field", field: "password", value: event.target.value })}

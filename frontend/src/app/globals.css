@@ -82,3 +82,52 @@ body {
 .order-button:hover {
   background: var(--clay);
 }
+
+.field {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 0.55rem 0.75rem;
+  outline: none;
+}
+
+.field:focus {
+  border-color: var(--clay);
+}
+
+.field-compact {
+  width: 7rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 0.55rem 0.75rem;
+  outline: none;
+}
+
+.field-compact:focus {
+  border-color: var(--clay);
+}
+
+.field-grow {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 0.55rem 0.75rem;
+  outline: none;
+}
+
+.field-grow:focus {
+  border-color: var(--clay);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

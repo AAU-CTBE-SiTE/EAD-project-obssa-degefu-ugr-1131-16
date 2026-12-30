@@ -177,7 +177,7 @@ function AssistantChat() {
       </div>
       <form className="mt-4 flex gap-3" onSubmit={onSubmit}>
         <input
-          className="flex-1 border border-[var(--line)] bg-[var(--paper)] px-3 py-2"
+          className="field-grow"
           value={state.draft}
           onChange={(event) => dispatch({ type: "draft", value: event.target.value })}
           placeholder={role === "CUSTOMER" ? "Ask about a dish or your order" : "Ask about a restaurant or the kitchen"}

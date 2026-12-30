@@ -48,7 +48,7 @@ export default function HomePage() {
       </section>
 
       <section>
-        <div className="mb-4 flex items-baseline justify-between">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="font-serif text-2xl">Today’s branches</h2>
           <Link href="/branches" className="text-sm text-[var(--muted)]">
             All branches
@@ -63,7 +63,7 @@ export default function HomePage() {
           <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
             {branches.data.content.slice(0, 4).map((branch) => (
               <li key={branch.branchId}>
-                <Link href={`/branches/${branch.branchId}`} className="flex items-baseline justify-between gap-4 py-4">
+                <Link href={`/branches/${branch.branchId}`} className="flex flex-wrap items-baseline justify-between gap-4 py-4">
                   <span>
                     <span className="font-serif text-xl">{branch.branchName.replace("Ferfer Tera ", "")}</span>
                     <span className="mt-1 block text-sm text-[var(--muted)]">{branch.address}</span>

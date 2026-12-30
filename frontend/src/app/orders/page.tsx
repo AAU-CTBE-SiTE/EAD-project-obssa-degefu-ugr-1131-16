@@ -32,7 +32,7 @@ function OrdersList() {
         <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
           {orders.data.content.map((order) => (
             <li key={order.id}>
-              <Link href={`/orders/${order.id}`} className="flex items-baseline justify-between gap-4 py-4">
+              <Link href={`/orders/${order.id}`} className="flex flex-wrap items-baseline justify-between gap-4 py-4">
                 <span>
                   <span className="font-serif text-xl">Order {order.id}</span>
                   <span className="mt-1 block text-sm text-[var(--muted)]">

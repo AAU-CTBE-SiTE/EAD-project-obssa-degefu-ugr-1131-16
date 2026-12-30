@@ -2,11 +2,22 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { Profile } from "@/lib/types";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
+
+type MenuAction = { type: "toggle" } | { type: "close" };
+
+function menuReducer(open: boolean, action: MenuAction): boolean {
+  switch (action.type) {
+    case "toggle":
+      return !open;
+    case "close":
+      return false;
+  }
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const user = useAuthStore((state) => state.user);
@@ -16,6 +27,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [profileName, setProfileName] = useState<string | null>(null);
+  const [menuOpen, dispatchMenu] = useReducer(menuReducer, false);
+
+  useEffect(() => {
+    dispatchMenu({ type: "close" });
+  }, [pathname]);
 
   useEffect(() => {
     if (user?.role !== "CUSTOMER") {
@@ -49,65 +65,99 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/orders", label: "Orders", show: user?.role === "CUSTOMER" },
     { href: "/payments", label: "Payments", show: user?.role === "CUSTOMER" },
     { href: "/staff", label: "Kitchen", show: user?.role === "STAFF" || user?.role === "ADMIN" },
+    { href: "/admin", label: "Admin", show: user?.role === "ADMIN" },
     { href: "/assistant", label: "Chat", show: user?.role !== "DRIVER" },
   ];
 
-  const profileHref = user?.role === "CUSTOMER" ? "/account" : user?.role === "DRIVER" ? "/driver" : "/staff";
+  const profileHref = user?.role === "CUSTOMER" ? "/account" : user?.role === "DRIVER" ? "/driver" : user?.role === "ADMIN" ? "/admin" : "/staff";
   const profileLabel = profileName || user?.email.split("@")[0] || "Profile";
+  const visibleLinks = links.filter((link) => link.show);
+
+  const navLinkClass = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`) ? "text-[var(--clay)]" : "text-[var(--muted)]";
+
+  const sessionLinks =
+    status === "checking" ? (
+      <span className="text-[var(--muted)]">Session</span>
+    ) : status === "signedIn" && user ? (
+      <>
+        <Link href={profileHref} className={pathname === profileHref ? "text-[var(--clay)]" : "text-[var(--ink)]"}>
+          {profileLabel}
+        </Link>
+        <button
+          type="button"
+          className="text-left text-[var(--muted)]"
+          onClick={async () => {
+            dispatchMenu({ type: "close" });
+            await logout();
+            router.push("/login");
+          }}
+        >
+          Log out
+        </button>
+      </>
+    ) : (
+      <Link href="/login" className="text-[var(--ink)]">
+        Sign in
+      </Link>
+    );
 
   return (
     <div className="min-h-screen">
       <header className="border-b border-[var(--line)]">
-        <div className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-5 py-5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
           <Link href="/" className="block shrink-0">
             <span className="font-serif text-3xl leading-none whitespace-nowrap">Ferfer Tera</span>
             <span className="mt-1 block text-[11px] uppercase tracking-[0.2em] text-[var(--gold)]">
               Addis Ababa
             </span>
           </Link>
-          <nav className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-sm">
-            {links
-              .filter((link) => link.show)
-              .map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={pathname === link.href || pathname.startsWith(`${link.href}/`) ? "text-[var(--clay)]" : "text-[var(--muted)]"}
-                >
+          <nav className="hidden shrink-0 flex-nowrap items-center gap-x-4 text-sm lg:flex">
+            {visibleLinks.map((link) => (
+              <Link key={link.href} href={link.href} className={`whitespace-nowrap ${navLinkClass(link.href)}`}>
+                {link.label}
+              </Link>
+            ))}
+            {sessionLinks}
+          </nav>
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center border border-[var(--line)] lg:hidden"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            onClick={() => dispatchMenu({ type: "toggle" })}
+          >
+            <span className="sr-only">{menuOpen ? "Close menu" : "Open menu"}</span>
+            {menuOpen ? (
+              <span className="relative block h-4 w-4">
+                <span className="absolute top-1/2 block h-px w-4 rotate-45 bg-[var(--ink)]" />
+                <span className="absolute top-1/2 block h-px w-4 -rotate-45 bg-[var(--ink)]" />
+              </span>
+            ) : (
+              <span className="flex w-4 flex-col gap-1">
+                <span className="block h-px bg-[var(--ink)]" />
+                <span className="block h-px bg-[var(--ink)]" />
+                <span className="block h-px bg-[var(--ink)]" />
+              </span>
+            )}
+          </button>
+        </div>
+        {menuOpen ? (
+          <nav id="mobile-nav" className="border-t border-[var(--line)] px-5 py-4 lg:hidden">
+            <div className="mx-auto flex max-w-6xl flex-col gap-3 text-sm">
+              {visibleLinks.map((link) => (
+                <Link key={link.href} href={link.href} className={navLinkClass(link.href)}>
                   {link.label}
                 </Link>
               ))}
-            {status === "checking" ? (
-              <span className="text-[var(--muted)]">Session</span>
-            ) : status === "signedIn" && user ? (
-              <>
-                <Link
-                  href={profileHref}
-                  className={pathname === profileHref ? "text-[var(--clay)]" : "text-[var(--ink)]"}
-                >
-                  {profileLabel}
-                </Link>
-                <button
-                  type="button"
-                  className="text-[var(--muted)]"
-                  onClick={async () => {
-                    await logout();
-                    router.push("/login");
-                  }}
-                >
-                  Log out
-                </button>
-              </>
-            ) : (
-              <Link href="/login" className="text-[var(--ink)]">
-                Sign in
-              </Link>
-            )}
+              {sessionLinks}
+            </div>
           </nav>
-        </div>
+        ) : null}
       </header>
-      <main className="mx-auto max-w-6xl px-5 py-10">{children}</main>
-      {user?.role !== "DRIVER" && pathname !== "/assistant" ? (
+      <main className="mx-auto max-w-6xl px-5 py-10 pb-24">{children}</main>
+      {user?.role !== "DRIVER" && pathname !== "/assistant" && pathname !== "/staff" && pathname !== "/admin" ? (
         <Link
           href="/assistant"
           className="fixed bottom-5 right-5 bg-[var(--ink)] px-4 py-3 text-sm text-[var(--paper)] shadow-sm"
@@ -116,7 +166,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
       ) : null}
       <footer className="border-t border-[var(--line)]">
-        <div className="mx-auto flex max-w-6xl justify-between px-5 py-6 text-xs text-[var(--muted)]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-6 text-xs text-[var(--muted)] sm:flex-row sm:justify-between">
           <span>Ferfer Tera Restaurant</span>
           <span>Pickup and delivery across Addis Ababa</span>
         </div>

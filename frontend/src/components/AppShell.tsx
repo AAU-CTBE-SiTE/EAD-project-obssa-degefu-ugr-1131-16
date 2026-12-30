@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/orders", label: "Orders", show: user?.role === "CUSTOMER" },
     { href: "/payments", label: "Payments", show: user?.role === "CUSTOMER" },
     { href: "/staff", label: "Kitchen", show: user?.role === "STAFF" || user?.role === "ADMIN" },
-    { href: "/assistant", label: "Assistant", show: Boolean(user) && user?.role !== "DRIVER" },
+    { href: "/assistant", label: "Chat", show: user?.role !== "DRIVER" },
   ];
 
   const profileHref = user?.role === "CUSTOMER" ? "/account" : user?.role === "DRIVER" ? "/driver" : "/staff";
@@ -107,6 +107,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-10">{children}</main>
+      {user?.role !== "DRIVER" && pathname !== "/assistant" ? (
+        <Link
+          href="/assistant"
+          className="fixed bottom-5 right-5 bg-[var(--ink)] px-4 py-3 text-sm text-[var(--paper)] shadow-sm"
+        >
+          Chat
+        </Link>
+      ) : null}
       <footer className="border-t border-[var(--line)]">
         <div className="mx-auto flex max-w-6xl justify-between px-5 py-6 text-xs text-[var(--muted)]">
           <span>Ferfer Tera Restaurant</span>

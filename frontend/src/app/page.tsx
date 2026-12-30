@@ -39,6 +39,11 @@ export default function HomePage() {
               Your order
             </Link>
           ) : null}
+          {user?.role !== "DRIVER" ? (
+            <Link href="/assistant" className="border-b border-[var(--line)] pb-1">
+              Ask about food
+            </Link>
+          ) : null}
         </div>
       </section>
 

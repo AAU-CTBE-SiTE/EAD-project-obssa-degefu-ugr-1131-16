@@ -16,7 +16,10 @@ interface AuthState {
 }
 
 export function homeForRole(role: UserRole): string {
-  if (role === "STAFF" || role === "ADMIN") {
+  if (role === "ADMIN") {
+    return "/admin";
+  }
+  if (role === "STAFF") {
     return "/staff";
   }
   if (role === "DRIVER") {

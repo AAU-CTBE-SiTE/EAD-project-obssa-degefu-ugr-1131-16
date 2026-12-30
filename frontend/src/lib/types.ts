@@ -31,12 +31,15 @@ export interface Branch {
   code: string;
   city: string;
   address: string;
+  latitude: number;
+  longitude: number;
   openTime: string;
   closeTime: string;
   active: boolean;
   deliveryEnabled: boolean;
   dineInEnabled: boolean;
   occupancyLevel: "LOW" | "MEDIUM" | "HIGH";
+  maxDeliveryRadiusKm: number;
 }
 
 export interface MenuItem {

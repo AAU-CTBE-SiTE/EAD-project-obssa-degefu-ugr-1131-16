@@ -10,6 +10,7 @@ export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
   toolCalls?: ToolCallRecord[];
+  durationMs?: number;
 };
 
 type ChatState = {
@@ -30,7 +31,7 @@ type ChatAction =
   | { type: "submit"; userMessage: ChatMessage; assistantMessage: ChatMessage }
   | { type: "status"; value: string }
   | { type: "token"; value: string }
-  | { type: "done"; answer: string; toolCalls: ToolCallRecord[] }
+  | { type: "done"; answer: string; toolCalls: ToolCallRecord[]; durationMs?: number }
   | { type: "fail"; error: string }
   | { type: "reset" };
 
@@ -81,6 +82,7 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
           ...last,
           content: action.answer || last.content,
           toolCalls: action.toolCalls,
+          durationMs: action.durationMs,
         };
       }
       return { ...state, streaming: false, status: null, messages };
@@ -115,7 +117,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       await streamAssistantChat(trimmed, history, {
         onStatus: (text) => get().dispatch({ type: "status", value: text }),
         onToken: (text) => get().dispatch({ type: "token", value: text }),
-        onDone: (event) => get().dispatch({ type: "done", answer: event.answer, toolCalls: event.toolCalls ?? [] }),
+        onDone: (event) => get().dispatch({ type: "done", answer: event.answer, toolCalls: event.toolCalls ?? [], durationMs: event.durationMs }),
       });
     } catch (error) {
       get().dispatch({

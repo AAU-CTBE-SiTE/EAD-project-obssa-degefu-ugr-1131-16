@@ -6,6 +6,7 @@ public record AiQueryResponse(
         String question,
         String answer,
         String model,
-        List<ToolCallRecord> toolCalls
+        List<ToolCallRecord> toolCalls,
+        long durationMs
 ) {
 }

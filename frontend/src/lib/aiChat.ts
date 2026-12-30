@@ -11,6 +11,7 @@ export interface ChatDoneEvent {
   answer: string;
   model: string;
   toolCalls: ToolCallRecord[];
+  durationMs?: number;
 }
 
 interface StreamHandlers {

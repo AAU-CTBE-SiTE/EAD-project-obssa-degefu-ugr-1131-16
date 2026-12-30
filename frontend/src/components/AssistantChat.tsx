@@ -7,6 +7,16 @@ import { StatusMessage } from "@/components/StatusMessage";
 import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
 
+function WaitingDots({ label }: { label: string }) {
+  return (
+    <span className="waiting-dots" role="status" aria-live="polite" aria-label={label}>
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
+
 export function AssistantChat({ layout }: { layout: "dock" | "page" }) {
   const role = useAuthStore((state) => state.user?.role);
   const signedIn = useAuthStore((state) => state.status === "signedIn");
@@ -58,12 +68,17 @@ export function AssistantChat({ layout }: { layout: "dock" | "page" }) {
             <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--gold)]">
               {message.role === "user" ? "You" : "Ferfer Tera"}
             </p>
-            <p className="mt-1 whitespace-pre-wrap text-sm leading-6">{message.content || (streaming ? "…" : "")}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm leading-6">
+              {message.content || (streaming && message.role === "assistant" ? <WaitingDots label="Assistant is working" /> : "")}
+            </p>
+            {message.durationMs != null ? (
+              <p className="mt-2 text-left text-xs text-[var(--muted)]">Answered in {message.durationMs} ms</p>
+            ) : null}
             {message.toolCalls && message.toolCalls.length > 0 ? (
               <ul className="mt-3 space-y-2 text-left text-xs text-[var(--muted)]">
                 {message.toolCalls.map((call, index) => (
                   <li key={`${call.toolName}-${index}`}>
-                    {call.toolName} · {call.status}
+                    {call.toolName} · {call.status} · {call.durationMs} ms
                     <span className="mt-0.5 block break-all">{call.summary}</span>
                   </li>
                 ))}
@@ -74,7 +89,12 @@ export function AssistantChat({ layout }: { layout: "dock" | "page" }) {
       </div>
       {status ? (
         <div className="mt-4">
-          <StatusMessage kind="loading">{status}</StatusMessage>
+          <StatusMessage kind="loading">
+            <span className="inline-flex items-center gap-2">
+              {status}
+              <WaitingDots label={status} />
+            </span>
+          </StatusMessage>
         </div>
       ) : null}
       {error ? (
@@ -97,7 +117,7 @@ export function AssistantChat({ layout }: { layout: "dock" | "page" }) {
         required
       />
       <button type="submit" disabled={streaming} className="order-button shrink-0 disabled:opacity-60">
-        {streaming ? "…" : "Send"}
+        {streaming ? <WaitingDots label="Sending" /> : "Send"}
       </button>
     </form>
   ) : (

@@ -137,4 +137,5 @@ export interface AiQueryResponse {
   answer: string;
   model: string;
   toolCalls: ToolCallRecord[];
+  durationMs: number;
 }

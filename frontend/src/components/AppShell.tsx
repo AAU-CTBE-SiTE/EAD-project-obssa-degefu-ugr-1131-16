@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useReducer, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { Profile } from "@/lib/types";
+import { ChatDock } from "@/components/ChatDock";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
 
@@ -66,7 +67,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/payments", label: "Payments", show: user?.role === "CUSTOMER" },
     { href: "/staff", label: "Kitchen", show: user?.role === "STAFF" || user?.role === "ADMIN" },
     { href: "/admin", label: "Admin", show: user?.role === "ADMIN" },
-    { href: "/assistant", label: "Chat", show: user?.role !== "DRIVER" },
   ];
 
   const profileHref = user?.role === "CUSTOMER" ? "/account" : user?.role === "DRIVER" ? "/driver" : user?.role === "ADMIN" ? "/admin" : "/staff";
@@ -157,14 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ) : null}
       </header>
       <main className="mx-auto max-w-6xl px-5 py-10 pb-24">{children}</main>
-      {user?.role !== "DRIVER" && pathname !== "/assistant" && pathname !== "/staff" && pathname !== "/admin" ? (
-        <Link
-          href="/assistant"
-          className="fixed bottom-5 right-5 bg-[var(--ink)] px-4 py-3 text-sm text-[var(--paper)] shadow-sm"
-        >
-          Chat
-        </Link>
-      ) : null}
+      <ChatDock />
       <footer className="border-t border-[var(--line)]">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-6 text-xs text-[var(--muted)] sm:flex-row sm:justify-between">
           <span>Ferfer Tera Restaurant</span>

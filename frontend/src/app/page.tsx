@@ -8,6 +8,7 @@ import { apiRequest } from "@/lib/api";
 import { occupancyLabel } from "@/lib/labels";
 import { Branch, PageResponse } from "@/lib/types";
 import { useAuthStore } from "@/store/authStore";
+import { useChatStore } from "@/store/chatStore";
 
 export default function HomePage() {
   const user = useAuthStore((state) => state.user);
@@ -40,9 +41,13 @@ export default function HomePage() {
             </Link>
           ) : null}
           {user?.role !== "DRIVER" ? (
-            <Link href="/assistant" className="border-b border-[var(--line)] pb-1">
+            <button
+              type="button"
+              className="border-b border-[var(--line)] pb-1"
+              onClick={() => useChatStore.getState().dispatch({ type: "open" })}
+            >
               Ask about food
-            </Link>
+            </button>
           ) : null}
         </div>
       </section>

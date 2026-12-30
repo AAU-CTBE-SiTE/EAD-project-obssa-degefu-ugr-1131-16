@@ -33,7 +33,7 @@ function OrderDetail() {
     }
   };
 
-  if (order.status === "loading") {
+  if (order.status === "loading" && !order.data) {
     return <StatusMessage kind="loading">Loading order...</StatusMessage>;
   }
   if (order.status === "error") {

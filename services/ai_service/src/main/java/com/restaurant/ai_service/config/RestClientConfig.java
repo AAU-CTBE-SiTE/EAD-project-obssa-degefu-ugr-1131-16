@@ -13,22 +13,28 @@ import java.time.Duration;
 public class RestClientConfig {
 
     @Bean
-    RestClient restaurantRestClient(@Value("${services.restaurant.base-url}") String baseUrl) {
-        return buildClient(baseUrl);
+    RestClient restaurantRestClient(
+            RestClient.Builder builder,
+            @Value("${services.restaurant.base-url}") String baseUrl
+    ) {
+        return buildClient(builder, baseUrl);
     }
 
     @Bean
-    RestClient orderRestClient(@Value("${services.order.base-url}") String baseUrl) {
-        return buildClient(baseUrl);
+    RestClient orderRestClient(
+            RestClient.Builder builder,
+            @Value("${services.order.base-url}") String baseUrl
+    ) {
+        return buildClient(builder, baseUrl);
     }
 
-    private RestClient buildClient(String baseUrl) {
+    private RestClient buildClient(RestClient.Builder builder, String baseUrl) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofSeconds(10));
-        return RestClient.builder()
+        return builder
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
                 .build();

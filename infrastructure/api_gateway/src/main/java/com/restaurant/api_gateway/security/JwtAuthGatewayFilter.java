@@ -81,6 +81,14 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
         if (PUBLIC_PREFIXES.stream().anyMatch(path::equals)) {
             return true;
         }
+        if (path.startsWith("/actuator/health")
+                || path.equals("/actuator/info")
+                || path.startsWith("/swagger-ui")
+                || path.equals("/swagger-ui.html")
+                || path.startsWith("/v3/api-docs")
+                || path.startsWith("/webjars/")) {
+            return true;
+        }
         if (method == HttpMethod.POST && path.startsWith("/api/v1/payments/webhooks/")) {
             return true;
         }

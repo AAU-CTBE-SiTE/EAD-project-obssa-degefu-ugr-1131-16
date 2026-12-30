@@ -13,27 +13,36 @@ import java.time.Duration;
 public class RestClientConfig {
 
     @Bean
-    RestClient restaurantRestClient(@Value("${services.restaurant.base-url}") String baseUrl) {
-        return restClient(baseUrl);
+    RestClient restaurantRestClient(
+            RestClient.Builder builder,
+            @Value("${services.restaurant.base-url}") String baseUrl
+    ) {
+        return restClient(builder, baseUrl);
     }
 
     @Bean
-    RestClient customerRestClient(@Value("${services.customer.base-url}") String baseUrl) {
-        return restClient(baseUrl);
+    RestClient customerRestClient(
+            RestClient.Builder builder,
+            @Value("${services.customer.base-url}") String baseUrl
+    ) {
+        return restClient(builder, baseUrl);
     }
 
     @Bean
-    RestClient paymentRestClient(@Value("${services.payment.base-url}") String baseUrl) {
-        return restClient(baseUrl);
+    RestClient paymentRestClient(
+            RestClient.Builder builder,
+            @Value("${services.payment.base-url}") String baseUrl
+    ) {
+        return restClient(builder, baseUrl);
     }
 
-    private RestClient restClient(String baseUrl) {
+    private RestClient restClient(RestClient.Builder builder, String baseUrl) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofSeconds(10));
-        return RestClient.builder()
+        return builder
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
                 .build();

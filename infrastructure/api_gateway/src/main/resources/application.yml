@@ -4,7 +4,7 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   config:
-    import: "optional:configserver:http://localhost:8888"
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
   cloud:
     gateway:
       server:
@@ -32,35 +32,88 @@ spring:
             - id: auth-service
               uri: lb://AUTH-SERVICE
               predicates:
-                - Path=/api/v1/auth/**
+                - Path=/api/v1/auth/**,/v3/api-docs/auth-service
+              filters:
+                - RewritePath=/v3/api-docs/auth-service, /v3/api-docs
             - id: restaurant-service
               uri: lb://RESTAURANT-MANAGEMENT-SERVICE
               predicates:
-                - Path=/api/v1/branches,/api/v1/branches/**,/api/v1/food-items,/api/v1/food-items/**,/api/v1/categories,/api/v1/categories/**
+                - Path=/api/v1/branches,/api/v1/branches/**,/api/v1/food-items,/api/v1/food-items/**,/api/v1/categories,/api/v1/categories/**,/v3/api-docs/restaurant-service
+              filters:
+                - RewritePath=/v3/api-docs/restaurant-service, /v3/api-docs
             - id: customer-service
               uri: lb://CUSTOMER-SERVICE
               predicates:
-                - Path=/api/v1/customers,/api/v1/customers/**
+                - Path=/api/v1/customers,/api/v1/customers/**,/v3/api-docs/customer-service
+              filters:
+                - RewritePath=/v3/api-docs/customer-service, /v3/api-docs
             - id: order-service
               uri: lb://ORDER-SERVICE
               predicates:
-                - Path=/api/v1/orders,/api/v1/orders/**,/api/v1/staff/orders,/api/v1/staff/orders/**
+                - Path=/api/v1/orders,/api/v1/orders/**,/api/v1/staff/orders,/api/v1/staff/orders/**,/v3/api-docs/order-service
+              filters:
+                - RewritePath=/v3/api-docs/order-service, /v3/api-docs
             - id: payment-service
               uri: lb://PAYMENT-SERVICE
               predicates:
-                - Path=/api/v1/payments,/api/v1/payments/**,/api/v1/staff/payments,/api/v1/staff/payments/**
+                - Path=/api/v1/payments,/api/v1/payments/**,/api/v1/staff/payments,/api/v1/staff/payments/**,/v3/api-docs/payment-service
+              filters:
+                - RewritePath=/v3/api-docs/payment-service, /v3/api-docs
             - id: ai-service
               uri: lb://AI-SERVICE
               predicates:
-                - Path=/api/v1/ai,/api/v1/ai/**
+                - Path=/api/v1/ai,/api/v1/ai/**,/v3/api-docs/ai-service
+              filters:
+                - RewritePath=/v3/api-docs/ai-service, /v3/api-docs
 
 eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
     prefer-ip-address: true
-    ip-address: 127.0.0.1
 
 server:
   port: 8090
 
 jwt:
   secret: ${JWT_SECRET:ferfer-tera-local-dev-jwt-secret-key}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: Auth Service
+        url: /v3/api-docs/auth-service
+      - name: Restaurant Service
+        url: /v3/api-docs/restaurant-service
+      - name: Customer Service
+        url: /v3/api-docs/customer-service
+      - name: Order Service
+        url: /v3/api-docs/order-service
+      - name: Payment Service
+        url: /v3/api-docs/payment-service
+      - name: AI Service
+        url: /v3/api-docs/ai-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway,refresh
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"

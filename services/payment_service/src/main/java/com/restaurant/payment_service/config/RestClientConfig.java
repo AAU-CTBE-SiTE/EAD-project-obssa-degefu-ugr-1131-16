@@ -13,13 +13,16 @@ import java.time.Duration;
 public class RestClientConfig {
 
     @Bean
-    RestClient orderRestClient(@Value("${services.order.base-url}") String baseUrl) {
+    RestClient orderRestClient(
+            RestClient.Builder builder,
+            @Value("${services.order.base-url}") String baseUrl
+    ) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofSeconds(10));
-        return RestClient.builder()
+        return builder
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
                 .build();

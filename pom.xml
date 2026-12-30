@@ -12,6 +12,7 @@
     </parent>
 
     <modules>
+        <module>common/observability</module>
         <module>services/restaurant_service</module>
         <module>services/auth_service</module>
         <module>services/customer_service</module>
@@ -35,6 +36,7 @@
         <spring-boot.version>4.2.1</spring-boot.version>
         <spring-cloud.version>2026.0.1</spring-cloud.version>
         <spring-ai.version>2.1.1</spring-ai.version>
+        <springdoc.version>3.3.1</springdoc.version>
     </properties>
 
     <dependencyManagement>
@@ -68,6 +70,21 @@
                 <groupId>org.flywaydb</groupId>
                 <artifactId>flyway-database-postgresql</artifactId>
                 <version>${flyway.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.restaurant</groupId>
+                <artifactId>observability</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
+                <version>${springdoc.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

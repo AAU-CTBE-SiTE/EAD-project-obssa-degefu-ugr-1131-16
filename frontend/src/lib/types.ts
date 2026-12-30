@@ -50,6 +50,7 @@ export interface MenuItem {
   spicy: boolean;
   prepTimeMinutes: number;
   available: boolean;
+  imageUrl: string | null;
 }
 
 export interface CartItem {
@@ -57,6 +58,7 @@ export interface CartItem {
   name: string;
   price: number;
   quantity: number;
+  imageUrl?: string | null;
 }
 
 export interface CartState {

@@ -26,14 +26,59 @@ body {
   font-family: var(--font-serif), serif;
 }
 
-.menu-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 1rem;
-  padding: 0.9rem 0;
-  border-bottom: 1px solid var(--line);
+.dish-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--paper);
 }
 
-.menu-leader {
-  display: none;
+.dish-photo {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #e7d8c4;
+}
+
+.dish-photo img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.chip {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 0.4rem 0.85rem;
+  font-size: 0.75rem;
+}
+
+.chip-active {
+  border-color: var(--clay);
+  background: var(--clay);
+  color: var(--paper);
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  padding: 0.3rem 0.55rem;
+}
+
+.qty-stepper button {
+  min-width: 1.6rem;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.order-button {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.5rem 0.95rem;
+  font-size: 0.8rem;
+}
+
+.order-button:hover {
+  background: var(--clay);
 }

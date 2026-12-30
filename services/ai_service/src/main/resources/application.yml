@@ -21,6 +21,10 @@ spring:
         num-ctx: 4096
         num-predict: 256
 
+  mvc:
+    async:
+      request-timeout: 5m
+
 jwt:
   secret: ${JWT_SECRET:ferfer-tera-local-dev-jwt-secret-key}
 

@@ -5,7 +5,16 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
 final class CompactJson {
+
+    private static final Set<String> STOP_WORDS = Set.of(
+            "the", "and", "for", "with", "from", "that", "this", "dish", "dishes",
+            "food", "menu", "item", "items", "bole", "branch", "please", "about"
+    );
 
     private CompactJson() {
     }
@@ -46,6 +55,58 @@ final class CompactJson {
         return filterMenu(mapper, body, true);
     }
 
+    static String searchMenu(ObjectMapper mapper, String body, String query) {
+        try {
+            JsonNode menu = mapper.readTree(body);
+            List<String> terms = searchTerms(query);
+            ArrayNode exact = mapper.createArrayNode();
+            ArrayNode partial = mapper.createArrayNode();
+            if (menu.isArray()) {
+                for (JsonNode itemNode : menu) {
+                    String haystack = menuHaystack(itemNode);
+                    ObjectNode item = mapper.createObjectNode();
+                    copy(item, itemNode, "name", "description", "categoryName", "price", "vegetarian", "spicy", "available");
+                    if (terms.isEmpty() || terms.stream().allMatch(haystack::contains)) {
+                        exact.add(item);
+                    } else if (terms.stream().anyMatch(haystack::contains)) {
+                        partial.add(item);
+                    }
+                }
+            }
+            return mapper.writeValueAsString(exact.isEmpty() ? partial : exact);
+        } catch (Exception exception) {
+            return body;
+        }
+    }
+
+    private static List<String> searchTerms(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        List<String> terms = new ArrayList<>();
+        for (String token : query.toLowerCase().split("[^a-z0-9]+")) {
+            if (token.length() < 3 || STOP_WORDS.contains(token)) {
+                continue;
+            }
+            terms.add(token);
+        }
+        return terms;
+    }
+
+    private static String menuHaystack(JsonNode itemNode) {
+        StringBuilder haystack = new StringBuilder();
+        haystack.append(itemNode.path("name").asText("")).append(' ')
+                .append(itemNode.path("description").asText("")).append(' ')
+                .append(itemNode.path("categoryName").asText(""));
+        if (itemNode.path("spicy").asBoolean(false)) {
+            haystack.append(" spicy");
+        }
+        if (itemNode.path("vegetarian").asBoolean(false)) {
+            haystack.append(" vegetarian fasting");
+        }
+        return haystack.toString().toLowerCase();
+    }
+
     private static String filterMenu(ObjectMapper mapper, String body, boolean vegetarianOnly) {
         try {
             JsonNode menu = mapper.readTree(body);
@@ -56,7 +117,7 @@ final class CompactJson {
                         continue;
                     }
                     ObjectNode item = mapper.createObjectNode();
-                    copy(item, itemNode, "name", "categoryName", "price", "vegetarian", "available");
+                    copy(item, itemNode, "name", "categoryName", "price", "vegetarian", "spicy", "available");
                     compact.add(item);
                 }
             }

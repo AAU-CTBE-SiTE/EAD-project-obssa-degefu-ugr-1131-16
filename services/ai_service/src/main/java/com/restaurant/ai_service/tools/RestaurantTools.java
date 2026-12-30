@@ -66,4 +66,18 @@ public class RestaurantTools {
         );
         return CompactJson.vegetarianMenu(objectMapper, body);
     }
+
+    @Tool(description = "Find dishes on one branch menu by food name or keyword, such as kitfo, firfir, coffee, or spicy")
+    public String findMenuItems(
+            @ToolParam(description = "Branch id whose menu should be searched") Long branchId,
+            @ToolParam(description = "Food name or keyword to search for") String query
+    ) {
+        String body = downstreamApiClient.get(
+                restaurantRestClient,
+                "/api/v1/branches/" + branchId + "/menu",
+                "findMenuItems",
+                "branchId=" + branchId + ", query=" + query
+        );
+        return CompactJson.searchMenu(objectMapper, body, query);
+    }
 }

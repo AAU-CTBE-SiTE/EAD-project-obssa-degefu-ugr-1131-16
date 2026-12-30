@@ -2,13 +2,14 @@ package com.restaurant.ai_service.tools;
 
 import com.restaurant.ai_service.security.CookieOrHeaderBearerTokenResolver;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.context.annotation.ScopedProxyMode;
 import org.springframework.stereotype.Component;
-import org.springframework.web.context.annotation.RequestScope;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Component
-@RequestScope(proxyMode = ScopedProxyMode.TARGET_CLASS)
 public class AccessTokenHolder {
+
+    private static final ThreadLocal<String> OVERRIDE = new ThreadLocal<>();
 
     private final HttpServletRequest request;
     private final CookieOrHeaderBearerTokenResolver bearerTokenResolver;
@@ -21,7 +22,22 @@ public class AccessTokenHolder {
         this.bearerTokenResolver = bearerTokenResolver;
     }
 
+    public void useBearer(String bearerHeader) {
+        OVERRIDE.set(bearerHeader);
+    }
+
+    public void clearOverride() {
+        OVERRIDE.remove();
+    }
+
     public String bearerHeader() {
+        String override = OVERRIDE.get();
+        if (override != null && !override.isBlank()) {
+            return override;
+        }
+        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes)) {
+            return null;
+        }
         String token = bearerTokenResolver.resolve(request);
         if (token == null || token.isBlank()) {
             return null;

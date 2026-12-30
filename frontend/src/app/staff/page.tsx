@@ -58,6 +58,7 @@ function StaffDesk() {
     };
   }, [branchId, paymentPage]);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [acting, setActing] = useState(false);
 
   const branchName = useMemo(() => {
     const names = new Map((branches.data?.content ?? []).map((branch) => [branch.branchId, branch.branchName]));
@@ -66,11 +67,14 @@ function StaffDesk() {
 
   const runAction = async (work: () => Promise<void>, fallback: string) => {
     try {
+      setActing(true);
       setActionError(null);
       await work();
       await desk.reload();
     } catch (error) {
       setActionError(error instanceof ApiError ? error.message : fallback);
+    } finally {
+      setActing(false);
     }
   };
 
@@ -118,6 +122,7 @@ function StaffDesk() {
         ))}
       </div>
       {actionError ? <StatusMessage kind="error">{actionError}</StatusMessage> : null}
+      {acting ? <StatusMessage kind="loading">Updating the kitchen desk...</StatusMessage> : null}
       {desk.status === "loading" && !desk.data ? <StatusMessage kind="loading">Loading kitchen tickets...</StatusMessage> : null}
       {desk.status === "error" ? <StatusMessage kind="error">{desk.error}</StatusMessage> : null}
       {desk.data && orderCount === 0 ? <StatusMessage kind="empty">No orders to show.</StatusMessage> : null}
@@ -154,7 +159,8 @@ function StaffDesk() {
                           ) : step ? (
                             <button
                               type="button"
-                              className="text-[var(--clay)]"
+                              className="text-[var(--clay)] disabled:opacity-60"
+                              disabled={acting}
                               onClick={() =>
                                 void runAction(
                                   () =>
@@ -172,6 +178,8 @@ function StaffDesk() {
                           {order.status === "PENDING" || order.status === "CONFIRMED" ? (
                             <button
                               type="button"
+                              className="disabled:opacity-60"
+                              disabled={acting}
                               onClick={() =>
                                 void runAction(
                                   () =>
@@ -217,7 +225,8 @@ function StaffDesk() {
                 {payment.method === "CASH" && payment.status === "PENDING" ? (
                   <button
                     type="button"
-                    className="text-[var(--clay)]"
+                    className="text-[var(--clay)] disabled:opacity-60"
+                    disabled={acting}
                     onClick={() =>
                       void runAction(
                         () =>

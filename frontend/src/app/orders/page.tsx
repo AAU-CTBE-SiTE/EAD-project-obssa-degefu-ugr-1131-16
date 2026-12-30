@@ -23,7 +23,7 @@ function OrdersList() {
   return (
     <section>
       <PageHeader title="Orders" description="Open an order to pay, follow the kitchen, or cancel while it is still early." />
-      {orders.status === "loading" ? <StatusMessage kind="loading">Loading your orders...</StatusMessage> : null}
+      {orders.status === "loading" && !orders.data ? <StatusMessage kind="loading">Loading your orders...</StatusMessage> : null}
       {orders.status === "error" ? <StatusMessage kind="error">{orders.error}</StatusMessage> : null}
       {orders.status === "ready" && orders.data?.content.length === 0 ? (
         <StatusMessage kind="empty">You have no orders yet.</StatusMessage>

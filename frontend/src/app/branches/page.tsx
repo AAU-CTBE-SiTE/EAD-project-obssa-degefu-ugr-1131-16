@@ -21,7 +21,7 @@ export default function BranchesPage() {
         title="Branches"
         description="Each kitchen keeps its own hours, occupancy, and menu. Gerji is listed even while paused."
       />
-      {branches.status === "loading" ? <StatusMessage kind="loading">Loading branches...</StatusMessage> : null}
+      {branches.status === "loading" && !branches.data ? <StatusMessage kind="loading">Loading branches...</StatusMessage> : null}
       {branches.status === "error" ? <StatusMessage kind="error">{branches.error}</StatusMessage> : null}
       {branches.status === "ready" && branches.data?.content.length === 0 ? (
         <StatusMessage kind="empty">No branches are available yet.</StatusMessage>

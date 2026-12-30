@@ -57,6 +57,10 @@ export default function LoginPage() {
     }
   }, [status, user, router]);
 
+  if (status === "checking") {
+    return <StatusMessage kind="loading">Checking your session...</StatusMessage>;
+  }
+
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     dispatch({ type: "submit" });
@@ -104,6 +108,7 @@ export default function LoginPage() {
             minLength={8}
           />
         </label>
+        {state.submitting ? <StatusMessage kind="loading">{state.mode === "login" ? "Signing in..." : "Creating account..."}</StatusMessage> : null}
         {state.error ? <StatusMessage kind="error">{state.error}</StatusMessage> : null}
         <button type="submit" disabled={state.submitting} className="bg-[var(--ink)] px-5 py-2 text-sm text-[var(--paper)] disabled:opacity-60">
           {state.submitting ? "Please wait..." : state.mode === "login" ? "Sign in" : "Register"}

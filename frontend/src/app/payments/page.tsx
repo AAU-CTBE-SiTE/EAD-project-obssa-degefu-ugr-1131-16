@@ -23,7 +23,7 @@ function PaymentsList() {
   return (
     <section>
       <PageHeader title="Payments" description="Cash stays pending until the branch marks it received. Online payments stay pending until you verify them." />
-      {payments.status === "loading" ? <StatusMessage kind="loading">Loading payments...</StatusMessage> : null}
+      {payments.status === "loading" && !payments.data ? <StatusMessage kind="loading">Loading payments...</StatusMessage> : null}
       {payments.status === "error" ? <StatusMessage kind="error">{payments.error}</StatusMessage> : null}
       {payments.status === "ready" && payments.data?.content.length === 0 ? (
         <StatusMessage kind="empty">You have no payments yet.</StatusMessage>

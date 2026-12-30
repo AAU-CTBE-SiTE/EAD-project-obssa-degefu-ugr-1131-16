@@ -23,13 +23,18 @@ function OrderDetail() {
   const params = useParams<{ id: string }>();
   const order = useResource(() => apiRequest<Order>(`/api/v1/orders/${params.id}`), [params.id]);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const cancel = async () => {
     try {
+      setCancelling(true);
+      setActionError(null);
       await apiRequest<Order>(`/api/v1/orders/${params.id}/cancel`, { method: "POST" });
       await order.reload();
     } catch (error) {
       setActionError(error instanceof ApiError ? error.message : "Could not cancel the order.");
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -78,10 +83,11 @@ function OrderDetail() {
       </dl>
       <PaymentActions order={current} onPaid={() => void order.reload()} />
       {current.status === "PENDING" || current.status === "CONFIRMED" ? (
-        <button type="button" className="mt-4 text-sm text-[var(--clay)]" onClick={() => void cancel()}>
-          Cancel order
+        <button type="button" className="mt-4 text-sm text-[var(--clay)] disabled:opacity-60" onClick={() => void cancel()} disabled={cancelling}>
+          {cancelling ? "Cancelling..." : "Cancel order"}
         </button>
       ) : null}
+      {cancelling ? <div className="mt-3"><StatusMessage kind="loading">Cancelling order...</StatusMessage></div> : null}
       {actionError ? <div className="mt-3"><StatusMessage kind="error">{actionError}</StatusMessage></div> : null}
     </section>
   );

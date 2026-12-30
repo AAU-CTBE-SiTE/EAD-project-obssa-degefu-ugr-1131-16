@@ -119,6 +119,8 @@ function CheckoutForm() {
       {state.fulfillmentType === "DELIVERY" ? (
         addresses.status === "loading" ? (
           <StatusMessage kind="loading">Loading saved addresses...</StatusMessage>
+        ) : addresses.status === "error" ? (
+          <StatusMessage kind="error">{addresses.error}</StatusMessage>
         ) : (addresses.data ?? []).length === 0 ? (
           <StatusMessage kind="empty">Save a delivery address on the account page before ordering delivery.</StatusMessage>
         ) : (
@@ -143,11 +145,15 @@ function CheckoutForm() {
       {state.error ? <StatusMessage kind="error">{state.error}</StatusMessage> : null}
       <button
         type="submit"
-        disabled={state.submitting || (state.fulfillmentType === "DELIVERY" && (addresses.data ?? []).length === 0)}
+        disabled={
+          state.submitting ||
+          (state.fulfillmentType === "DELIVERY" && (addresses.status !== "ready" || (addresses.data ?? []).length === 0 || state.savedAddressId === ""))
+        }
         className="bg-[var(--ink)] px-5 py-2 text-sm text-[var(--paper)] disabled:opacity-60"
       >
         {state.submitting ? "Placing order..." : "Place order"}
       </button>
+      {state.submitting ? <StatusMessage kind="loading">Placing order...</StatusMessage> : null}
     </form>
   );
 }

@@ -17,6 +17,7 @@ type AdminState = {
   closeTime: string;
   deliveryEnabled: boolean;
   saving: boolean;
+  updatingMenu: boolean;
   error: string | null;
   notice: string | null;
 };
@@ -26,6 +27,7 @@ type AdminAction =
   | { type: "field"; field: "occupancyLevel" | "openTime" | "closeTime"; value: string }
   | { type: "toggle"; field: "active" | "deliveryEnabled" }
   | { type: "saving" }
+  | { type: "updatingMenu" }
   | { type: "saved"; notice: string }
   | { type: "fail"; error: string };
 
@@ -49,10 +51,12 @@ function adminReducer(state: AdminState, action: AdminAction): AdminState {
       return { ...state, [action.field]: !state[action.field] };
     case "saving":
       return { ...state, saving: true, error: null, notice: null };
+    case "updatingMenu":
+      return { ...state, updatingMenu: true, error: null, notice: null };
     case "saved":
-      return { ...state, saving: false, notice: action.notice };
+      return { ...state, saving: false, updatingMenu: false, notice: action.notice };
     case "fail":
-      return { ...state, saving: false, error: action.error };
+      return { ...state, saving: false, updatingMenu: false, error: action.error };
   }
 }
 
@@ -78,6 +82,7 @@ function AdminDesk() {
     closeTime: "22:00",
     deliveryEnabled: true,
     saving: false,
+    updatingMenu: false,
     error: null,
     notice: null,
   });
@@ -150,11 +155,13 @@ function AdminDesk() {
     if (!state.branchId) {
       return;
     }
+    dispatch({ type: "updatingMenu" });
     try {
       await apiRequest(`/api/v1/branches/${state.branchId}/menu/${item.foodItemId}`, {
         method: "PUT",
         body: JSON.stringify({ branchPrice: price, available }),
       });
+      dispatch({ type: "saved", notice: `${item.name} was updated.` });
       await menu.reload();
     } catch (error) {
       dispatch({
@@ -241,7 +248,8 @@ function AdminDesk() {
             Delivery enabled
           </label>
           {state.error ? <StatusMessage kind="error">{state.error}</StatusMessage> : null}
-          {state.notice ? <StatusMessage kind="empty">{state.notice}</StatusMessage> : null}
+          {state.saving ? <StatusMessage kind="loading">Saving branch...</StatusMessage> : null}
+          {state.notice ? <StatusMessage kind="success">{state.notice}</StatusMessage> : null}
           <button type="submit" disabled={state.saving} className="order-button w-fit disabled:opacity-60">
             {state.saving ? "Saving..." : "Save branch"}
           </button>
@@ -257,6 +265,7 @@ function AdminDesk() {
           aria-label="Search this branch menu"
         />
         {menu.status === "loading" && !menu.data ? <StatusMessage kind="loading">Loading menu...</StatusMessage> : null}
+        {state.updatingMenu ? <StatusMessage kind="loading">Updating the menu...</StatusMessage> : null}
         {menu.status === "error" ? <StatusMessage kind="error">{menu.error}</StatusMessage> : null}
         {menu.status === "ready" && (menu.data ?? []).length === 0 ? (
           <StatusMessage kind="empty">This branch has no menu items yet.</StatusMessage>

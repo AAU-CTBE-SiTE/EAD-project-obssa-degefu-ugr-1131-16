@@ -94,6 +94,7 @@ export function PaymentActions({ order, onPaid }: { order: Order; onPaid: () => 
           Verify simulated payment
         </button>
       )}
+      {state.submitting ? <StatusMessage kind="loading">Updating payment...</StatusMessage> : null}
       {state.error ? <StatusMessage kind="error">{state.error}</StatusMessage> : null}
     </div>
   );

@@ -1,12 +1,19 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { FormEvent, useEffect, useReducer } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { RequireAuth } from "@/components/RequireAuth";
 import { StatusMessage } from "@/components/StatusMessage";
+import type { PickedPlace } from "@/components/LocationPicker";
 import { useResource } from "@/hooks/useResource";
 import { apiRequest, ApiError } from "@/lib/api";
 import { Profile, SavedAddress } from "@/lib/types";
+
+const LocationPicker = dynamic(() => import("@/components/LocationPicker").then((module) => module.LocationPicker), {
+  ssr: false,
+  loading: () => <StatusMessage kind="loading">Loading map...</StatusMessage>,
+});
 
 type AccountState = {
   fullName: string;
@@ -14,15 +21,23 @@ type AccountState = {
   label: string;
   streetAddress: string;
   subCity: string;
+  latitude: number | null;
+  longitude: number | null;
+  savingProfile: boolean;
+  savingAddress: boolean;
   error: string | null;
   notice: string | null;
 };
 
 type AccountAction =
   | { type: "hydrate"; profile: Profile }
-  | { type: "field"; field: keyof Omit<AccountState, "error" | "notice">; value: string }
+  | { type: "field"; field: "fullName" | "phone" | "label" | "streetAddress" | "subCity"; value: string }
+  | { type: "place"; place: PickedPlace }
+  | { type: "savingProfile" }
+  | { type: "savingAddress" }
   | { type: "fail"; error: string }
-  | { type: "notice"; notice: string };
+  | { type: "notice"; notice: string }
+  | { type: "addressSaved" };
 
 function accountReducer(state: AccountState, action: AccountAction): AccountState {
   switch (action.type) {
@@ -34,10 +49,33 @@ function accountReducer(state: AccountState, action: AccountAction): AccountStat
       };
     case "field":
       return { ...state, [action.field]: action.value };
+    case "place":
+      return {
+        ...state,
+        latitude: action.place.latitude,
+        longitude: action.place.longitude,
+        streetAddress: action.place.streetAddress || state.streetAddress,
+        subCity: action.place.subCity || state.subCity,
+        error: null,
+      };
+    case "savingProfile":
+      return { ...state, savingProfile: true, error: null, notice: null };
+    case "savingAddress":
+      return { ...state, savingAddress: true, error: null, notice: null };
     case "fail":
-      return { ...state, error: action.error, notice: null };
+      return { ...state, savingProfile: false, savingAddress: false, error: action.error, notice: null };
     case "notice":
-      return { ...state, notice: action.notice, error: null };
+      return { ...state, savingProfile: false, savingAddress: false, notice: action.notice, error: null };
+    case "addressSaved":
+      return {
+        ...state,
+        savingAddress: false,
+        streetAddress: "",
+        latitude: null,
+        longitude: null,
+        notice: "Address saved.",
+        error: null,
+      };
   }
 }
 
@@ -63,6 +101,10 @@ function AccountForm() {
     label: "Home",
     streetAddress: "",
     subCity: "Bole",
+    latitude: null,
+    longitude: null,
+    savingProfile: false,
+    savingAddress: false,
     error: null,
     notice: null,
   });
@@ -75,6 +117,7 @@ function AccountForm() {
 
   const saveProfile = async (event: FormEvent) => {
     event.preventDefault();
+    dispatch({ type: "savingProfile" });
     try {
       await apiRequest<Profile>("/api/v1/customers/me", {
         method: "PUT",
@@ -89,6 +132,11 @@ function AccountForm() {
 
   const saveAddress = async (event: FormEvent) => {
     event.preventDefault();
+    if (state.latitude == null || state.longitude == null) {
+      dispatch({ type: "fail", error: "Choose a map point or share your current location before saving." });
+      return;
+    }
+    dispatch({ type: "savingAddress" });
     try {
       await apiRequest<SavedAddress>("/api/v1/customers/me/addresses", {
         method: "POST",
@@ -96,13 +144,12 @@ function AccountForm() {
           label: state.label,
           streetAddress: state.streetAddress,
           subCity: state.subCity,
-          latitude: 8.9942,
-          longitude: 38.7865,
+          latitude: state.latitude,
+          longitude: state.longitude,
           defaultAddress: (account.data?.addresses.length ?? 0) === 0,
         }),
       });
-      dispatch({ type: "field", field: "streetAddress", value: "" });
-      dispatch({ type: "notice", notice: "Address saved." });
+      dispatch({ type: "addressSaved" });
       await account.reload();
     } catch (error) {
       dispatch({ type: "fail", error: error instanceof ApiError ? error.message : "Could not save the address." });
@@ -128,19 +175,29 @@ function AccountForm() {
           Phone
           <input className="field mt-2" value={state.phone} onChange={(event) => dispatch({ type: "field", field: "phone", value: event.target.value })} required />
         </label>
-        <button type="submit" className="bg-[var(--ink)] px-4 py-2 text-sm text-[var(--paper)]">
-          Save profile
+        <button type="submit" disabled={state.savingProfile} className="bg-[var(--ink)] px-4 py-2 text-sm text-[var(--paper)] disabled:opacity-60">
+          {state.savingProfile ? "Saving profile..." : "Save profile"}
         </button>
+        {state.savingProfile ? <StatusMessage kind="loading">Saving profile...</StatusMessage> : null}
       </form>
       <div>
         <h2 className="font-serif text-2xl">Saved addresses</h2>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          Delivery needs a real map point. Share your location or click the map, then save the address.
+        </p>
         <form className="mt-4 space-y-3" onSubmit={saveAddress}>
           <input className="field" value={state.label} onChange={(event) => dispatch({ type: "field", field: "label", value: event.target.value })} placeholder="Label" required />
           <input className="field" value={state.streetAddress} onChange={(event) => dispatch({ type: "field", field: "streetAddress", value: event.target.value })} placeholder="Street address" required />
           <input className="field" value={state.subCity} onChange={(event) => dispatch({ type: "field", field: "subCity", value: event.target.value })} placeholder="Sub-city" required />
-          <button type="submit" className="text-sm text-[var(--clay)]">
-            Add address
+          <LocationPicker
+            latitude={state.latitude}
+            longitude={state.longitude}
+            onPick={(place) => dispatch({ type: "place", place })}
+          />
+          <button type="submit" disabled={state.savingAddress} className="text-sm text-[var(--clay)] disabled:opacity-60">
+            {state.savingAddress ? "Saving address..." : "Add address"}
           </button>
+          {state.savingAddress ? <StatusMessage kind="loading">Saving address...</StatusMessage> : null}
         </form>
         {(account.data?.addresses.length ?? 0) === 0 ? (
           <div className="mt-4">
@@ -151,13 +208,16 @@ function AccountForm() {
             {account.data?.addresses.map((address) => (
               <li key={address.id} className="py-3">
                 {address.label}: {address.streetAddress}, {address.subCity}
+                <span className="mt-1 block text-xs text-[var(--muted)]">
+                  {address.latitude.toFixed(5)}, {address.longitude.toFixed(5)}
+                </span>
               </li>
             ))}
           </ul>
         )}
       </div>
       {state.error ? <StatusMessage kind="error">{state.error}</StatusMessage> : null}
-      {state.notice ? <StatusMessage kind="empty">{state.notice}</StatusMessage> : null}
+      {state.notice ? <StatusMessage kind="success">{state.notice}</StatusMessage> : null}
     </section>
   );
 }

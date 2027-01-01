@@ -22,7 +22,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      JWT_SECRET: ferfer-tera-ci-jwt-secret-key
+      JWT_SECRET: ferfer-tera-ci-jwt-secret-key-32b
       DB_USERNAME: postgres
       DB_PASSWORD: change_me
       INTERNAL_SERVICE_SECRET: ferfer-tera-ci-internal-secret
@@ -50,7 +50,7 @@ jobs:
           PGPASSWORD=change_me psql -h localhost -U postgres -c "CREATE DATABASE order_service;"
           PGPASSWORD=change_me psql -h localhost -U postgres -c "CREATE DATABASE payment_service;"
       - name: Build and test backend
-        run: ./mvnw -B test
+        run: chmod +x mvnw && ./mvnw -B test
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
